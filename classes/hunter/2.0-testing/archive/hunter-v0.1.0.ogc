@@ -1,0 +1,181 @@
+# ==============================================================================
+# Project:      AllGlider Combat Class - Hunter (Level 1 - 60)
+# Author:       Shen Rulλng
+# Copyright:    (c) 2026 Shen Rulλng
+# Made for:     AllGlider - https://www.allglider.com/
+# File:         classes/hunter/2.0-testing/hunter-v0.1.0.ogc
+# Version:      0.1.0 (MAJOR.MINOR = character level 1, PATCH = revision)
+# Language:     OGScript (AllGlider 2.0)
+# Description:  Level-adaptive hybrid hunter: ranged rotation outside 8 yd,
+#               melee rotation inside the Auto Shot dead zone, pet management.
+# Spec:         Beast Mastery (WoW Forever leveling consensus)
+#
+# Requirements:
+# - Ranged weapon + ammo in the quiver. The script cannot see ammo count.
+# - From level 10: tamed pet. Call Pet, Revive Pet and Mend Pet on a bar.
+#
+# Status: UNTESTED draft prepared before the character exists.
+#         Values marked [VERIFY] come from guides or the action catalog and
+#         must be checked in-game.
+#
+# Changelog v0.1.0:
+# - [NEW] Initial level-adaptive draft, built from the WoW Forever guides
+#         (Maxroll, Fextralife) and the AllGlider 2.0 action catalog.
+# ==============================================================================
+
+class "Hunter"
+
+# ------------------------------------------------------------------------------
+# CONFIGURATION & THRESHOLDS
+# ------------------------------------------------------------------------------
+settings {
+    combatRange    = 30.0
+    restHealth     = 60
+    restMana       = 35
+    restDoneHealth = 90
+    restDoneMana   = 80
+    usesMana       = true
+    potionHealth   = 35
+
+    # Pet
+    petMendHealth  = 45
+    petPanicHealth = 20
+
+    # Hybrid / AoE / Anti-Detection
+    deadZone       = 8
+    aoeAdds        = 2
+    kiteMode       = false
+    humanize       = true
+    minDelay       = 100
+    maxDelay       = 250
+    stealthMode    = true
+    scanRadius     = 35
+}
+
+# ------------------------------------------------------------------------------
+# EMERGENCY & SURVIVAL
+# ------------------------------------------------------------------------------
+emergency {
+    # Racial CC breaks (skipped automatically if not your race)
+    Hunter.WillToSurvive if (Player.HasDebuff("Stun") or Player.HasDebuff("Hammer of Justice")) and not Player.IsCasting
+    Hunter.WillOfTheForsaken if (Player.HasDebuff("Fear") or Player.HasDebuff("Charm") or Player.HasDebuff("Sleep")) and not Player.IsCasting
+
+    # Feign Death when overwhelmed [VERIFY level 30]
+    if Player.Level >= 30 {
+        Hunter.FeignDeath if Player.Health < 20 and Attackers >= 2
+    }
+
+    # Pet about to die: Mend Pet
+    if Player.Level >= 12 {
+        Hunter.MendPet if Player.HasPet and not Pet.IsDead and Pet.Health < petPanicHealth and Player.Mana > 15 and not Player.IsCasting and not Player.HasBuff("Mend Pet")
+    }
+
+    Player.HealthPotion Wait(120) if Player.Health < potionHealth and Target.Health > 20 and (Player.InventorySearch("Healthstone") > 0 or Player.InventorySearch("Healing Potion") > 0)
+}
+
+# ------------------------------------------------------------------------------
+# PULL
+# ------------------------------------------------------------------------------
+pull {
+    Pet.Attack if Player.HasPet and not Pet.IsDead and not Pet.IsAttacking
+
+    # Ranged opener
+    if Target.Distance >= deadZone {
+        Hunter.HuntersMark if Player.Level >= 6 and not Target.HasDebuff("Hunter's Mark") and Player.Mana > 20
+        Hunter.AimedShot if Player.Level >= 20 and Target.Health > 70 and Player.Mana > 40 and not Player.IsMoving
+        Hunter.SerpentSting if Player.Level >= 4 and Player.Level <= 9 and not Target.HasDebuff("Serpent Sting") and Player.Mana > 20
+        Hunter.AutoShot if not Player.Shooting
+    }
+
+    # Too close for the bow
+    Hunter.RaptorStrike if Target.Distance < 5
+}
+
+# ------------------------------------------------------------------------------
+# COMBAT
+# ------------------------------------------------------------------------------
+combat {
+    if humanize and not Player.IsCasting {
+        Time.Delay(Rand(minDelay, maxDelay))
+    }
+
+    # Pet control
+    Pet.Attack if Player.HasPet and not Pet.IsDead and not Pet.OnMyTarget
+    if Player.Level >= 12 {
+        Hunter.MendPet if Player.HasPet and not Pet.IsDead and Pet.Health < petMendHealth and Player.Mana > 30 and not Player.HasBuff("Mend Pet") and not Player.IsCasting
+    }
+
+    # Racial / cooldown burst on healthy targets
+    Hunter.BloodFury if Target.Health > 50 and not Player.IsCasting
+    Hunter.Berserking if Target.Health > 50 and not Player.IsCasting
+    if Player.Level >= 26 {
+        Hunter.RapidFire if Target.Health > 60 and (Target.IsElite or Attackers >= 2)
+    }
+
+    # --- MELEE: target inside the Auto Shot dead zone ---
+    if Target.Distance < deadZone {
+        Hunter.AutoAttack if Target.Distance <= 5.0 and not Player.AutoAttacking
+        Hunter.MongooseBite if Target.Distance <= 5.0
+        Hunter.RaptorStrike if Target.Distance <= 5.0 and Player.Mana > 10
+        if Player.Level >= 12 {
+            Hunter.WingClip if Target.Distance <= 5.0 and not Target.HasDebuff("Wing Clip") and not Target.IsPlayer and Player.Mana > 15
+        }
+
+        # Optional kite: step out of melee once the mob is slowed and the pet
+        # holds aggro. Off by default (kiteMode = false) [EXPERIMENTAL]
+        if kiteMode and Attackers == 1 and Target.HasDebuff("Wing Clip") and Pet.HasAggro {
+            player.WalkBackward(10)
+        }
+    }
+
+    # --- RANGED: target outside the dead zone ---
+    if Target.Distance >= deadZone {
+        Hunter.AutoShot if not Player.Shooting
+
+        # Multi-target
+        if Player.Level >= 18 and Attackers >= aoeAdds and (not stealthMode or NearbyFriendlyPlayers(scanRadius) == 0) {
+            Hunter.MultiShot if Player.Mana > 30 and not Player.IsMoving
+        }
+
+        # Slow a mob that runs at you while the pet has no aggro
+        if Player.Level >= 8 {
+            Hunter.ConcussiveShot if Target.TargetingMe and not Pet.HasAggro and not Target.HasDebuff("Concussive Shot") and Target.Distance < 20 and Player.Mana > 15
+        }
+
+        # Single target priority (WoW Forever BM leveling)
+        Hunter.HuntersMark if Player.Level >= 6 and not Target.HasDebuff("Hunter's Mark") and Target.Health > 40 and Player.Mana > 20
+        Hunter.KillCommand if Player.HasPet and not Pet.IsDead
+        Hunter.SerpentSting if Player.Level >= 4 and not Target.HasDebuff("Serpent Sting") and Target.Health > 60 and (Player.Level <= 9 or Target.IsElite) and Player.Mana > 20
+        Hunter.AimedShot if Player.Level >= 20 and Target.Health > 50 and Player.Mana > 40 and not Player.IsMoving
+        Hunter.SummonHawk Wait(12) if Target.Health > 60 and Player.Mana > 50
+        Hunter.ArcaneShot if Player.Level >= 6 and Target.Health > 30 and Player.Mana > 30
+    }
+}
+
+# ------------------------------------------------------------------------------
+# BUFFS & PET
+# ------------------------------------------------------------------------------
+buffs {
+    # Pet: call, revive (pet available from level 10)
+    if Player.Level >= 10 {
+        Hunter.RevivePet if Pet.IsDead and Player.Mana > 35 and not Player.IsCasting and not Player.IsMoving
+        Hunter.CallPet if not Player.HasPet and not Player.IsCasting
+        Hunter.MendPet if Player.HasPet and not Pet.IsDead and Pet.Health < 70 and Player.Mana > 30 and not Player.HasBuff("Mend Pet") and not Player.IsCasting
+    }
+
+    # Aspects: Hawk from 10, Monkey before that
+    if Player.Level >= 10 {
+        Hunter.AspectOfTheHawk if not Player.HasBuff("Aspect of the Hawk") and Player.Mana > 15
+    }
+    else {
+        Hunter.AspectOfTheMonkey if Player.Level >= 4 and not Player.HasBuff("Aspect of the Monkey") and Player.Mana > 15
+    }
+}
+
+# ------------------------------------------------------------------------------
+# REST
+# ------------------------------------------------------------------------------
+rest {
+    Player.Eat if Player.Health < restDoneHealth and not Player.HasBuff("Food") and not Player.HasBuff("Refreshment") and not Player.IsCasting and not Player.IsMoving
+    Player.Drink if Player.Mana < restDoneMana and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.IsCasting and not Player.IsMoving
+}

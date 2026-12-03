@@ -1,0 +1,259 @@
+# ==============================================================================
+# Project:      AllGlider Combat Class - Warlock (Level 1 - 60+)
+# Author:       Shen Rulλng
+# Copyright:    (c) 2026 Shen Rulλng
+# Made for:     AllGlider - https://www.allglider.com/
+# File:         Warlock.ogs
+# Language:     OGScript
+# Description:  Level-adaptive rotation with pet management, shard economy,
+#               anti-gank defense, and cast-interruption protection.
+#
+# Changelog / Recent Fixes:
+# - [FIX] Added `not Player.IsCasting` guards to `rest` block (Cannibalize, Eat,
+#         Drink) to prevent aborting active 10s demon summons.
+# - [FIX] Removed invalid `Time.Delay` from `rest` block (allowed in combat/
+#         emergency only per OGScript validator).
+# - [TWEAK] Lowered Voidwalker/Imp summon mana threshold from 40% to 25% so
+#           pet recovery triggers faster between pulls.
+# - [VERIFY] Pet summon spells must sit directly on a visible action bar
+#            (avoid collapsed flyout menus).
+# ==============================================================================
+
+class "Warlock"
+
+# ------------------------------------------------------------------------------
+# CONFIGURATION & THRESHOLDS
+# ------------------------------------------------------------------------------
+settings {
+    combatRange    = 28.0       # Max engagement distance in yards
+    restHealth     = 45         # Trigger rest phase below this HP %
+    restMana       = 20         # Trigger rest phase below this Mana %
+    restDoneHealth = 85         # Exit rest phase once HP % reaches target
+    restDoneMana   = 75         # Exit rest phase once Mana % reaches target
+    usesMana       = true
+    potionHealth   = 25         # Emergency Health Potion threshold (%)
+
+    # AoE & Anti-Detection
+    aoeAdds        = 2          # Minimum active targets to trigger AoE logic
+    humanize       = true       # Inject randomized reaction delays in combat
+    minDelay       = 100        # Minimum humanizer delay (ms)
+    maxDelay       = 250        # Maximum humanizer delay (ms)
+    stealthMode    = true       # Suppress AoE spells when friendly players are near
+    scanRadius     = 35         # Detection radius (yards) for friendly/hostile players
+
+    # Resource & PvP Management
+    minShards      = 3          # Target Soul Shard reserve in inventory
+    pvpDefense     = true       # Enable proactive Shadow Ward vs. nearby hostiles
+}
+
+# ------------------------------------------------------------------------------
+# EMERGENCY & SURVIVAL OVERRIDES (Highest Priority)
+# ------------------------------------------------------------------------------
+emergency {
+    # Proactive PvP mitigation when enemy players enter scan radius
+    if pvpDefense and NearbyHostilePlayers(scanRadius) > 0 {
+        Warlock.ShadowWard if Player.Level >= 32 and not Player.HasBuff("Shadow Ward") and Player.Mana > 25 and not Player.IsCasting
+    }
+
+    # Crowd Control (CC) & Root racial breaks
+    Warlock.WillOfTheForsaken if (Player.HasDebuff("Fear") or Player.HasDebuff("Charm") or Player.HasDebuff("Sleep")) and not Player.IsCasting
+    Warlock.EveryManForHimself if (Player.HasDebuff("Fear") or Player.HasDebuff("Charm") or Player.HasDebuff("Sleep") or Player.HasDebuff("Stun") or Player.HasDebuff("Frost Nova")) and not Player.IsCasting
+    Warlock.EscapeArtist if (Player.HasDebuff("Frost Nova") or Player.HasDebuff("Entangling Roots") or Player.HasDebuff("Hamstring")) and not Player.IsCasting
+
+    # Last-resort Voidwalker sacrifice shield at critical HP
+    if Player.Level >= 16 and Player.Health < 22 and Player.HasPet and not Pet.IsDead and not Player.IsCasting {
+        Warlock.Sacrifice if not Player.HasBuff("Sacrifice")
+    }
+
+    # Single-target panic Fear (restricted to 1 add to prevent extra pulls)
+    if Player.Level >= 8 and Player.Health < 25 and Adds == 1 and Target.Distance < 20 and not Player.IsCasting and not Player.IsMoving {
+        Warlock.Fear if not Target.HasDebuff("Fear") and Player.Mana > 15
+    }
+
+    # Pet sustain during combat while player HP is safe
+    if Player.Level >= 12 {
+        Warlock.HealthFunnel if Player.HasPet and not Pet.IsDead and Pet.Health < 30 and Player.Health > 55 and not Player.IsCasting and not Player.IsMoving
+    }
+
+    # General mitigation, Death Coil peel & Health Potion fallback
+    if Player.Level >= 32 {
+        Warlock.ShadowWard if Player.Health < 50 and Player.Mana > 20 and not Player.IsCasting
+    }
+    if Player.Level >= 42 {
+        Warlock.DeathCoil if Player.Health < 35 and Target.Distance < 25 and not Player.IsCasting
+    }
+    Player.HealthPotion if Player.Health < potionHealth and Target.Health > 20
+}
+
+# ------------------------------------------------------------------------------
+# PULL & OPENER LOGIC
+# ------------------------------------------------------------------------------
+pull {
+    Pet.Attack if Player.HasPet and not Pet.IsDead and not Pet.IsAttacking
+
+    # Apply primary curse opener based on bracket
+    if Player.Level >= 8 {
+        Warlock.BaneOfAgony if not Target.HasDebuff("Bane of Agony") and Player.Mana > 15 and not Player.IsCasting
+    }
+    if Player.Level >= 6 and Player.Level <= 7 {
+        Warlock.CurseOfWeakness if not Target.HasDebuff("Curse of Weakness") and Player.Mana > 15 and not Player.IsCasting
+    }
+
+    # High-level opener when Soul Shard surplus is available
+    if Player.Level >= 48 {
+        Warlock.SoulFire if Target.Health == 100 and Player.ItemCount("Soul Shard") >= (minShards + 1) and not Player.IsCasting and not Player.IsMoving
+    }
+}
+
+# ------------------------------------------------------------------------------
+# MAIN COMBAT ROTATION (Level-Bracketed)
+# ------------------------------------------------------------------------------
+combat {
+    # Humanizer delay (restricted to combat/emergency by OGScript engine)
+    if humanize and not Player.IsCasting {
+        Time.Delay(Rand(minDelay, maxDelay))
+    }
+
+    # Baseline pet engagement, melee fallback & racial interrupt
+    Pet.Attack if Player.HasPet and not Pet.IsDead and not Pet.IsAttacking and not Player.IsCasting
+    Warlock.AutoAttack if Target.Distance <= 5.0 and not Player.Shooting and not Player.IsCasting
+    Warlock.ArcaneTorrent if Target.IsCasting and Target.Distance <= 8 and not Player.IsCasting
+
+    # Multi-target AoE block (suppressed if stealthMode detects nearby players)
+    if Player.Level >= 20 and Adds >= aoeAdds and (not stealthMode or NearbyFriendlyPlayers(scanRadius) == 0) {
+        Warlock.ShadowWard if Player.Level >= 32 and Player.Health < 70 and Player.Mana > 25 and not Player.IsCasting
+        Warlock.Shadowfury if Player.Level >= 50 and Target.Distance <= 25 and Player.Mana > 25 and not Player.IsCasting
+        Warlock.RainOfFire if Pet.HasAggro and Player.Mana > 35 and Target.Health > 25 and not Player.IsCasting and not Player.IsMoving
+    }
+
+    # --- Bracket 1: Level 1 - 5 (Starter Rotation + Wand Finisher) ---
+    if Player.Level >= 1 and Player.Level <= 5 {
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Corruption if Player.Level >= 4 and not Target.HasDebuff("Corruption") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 40 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 40 and (Target.HasDebuff("Immolate") or Target.Health <= 35)))
+    }
+
+    # --- Bracket 2: Level 6 - 7 (Life Tap & Curse of Weakness unlocked) ---
+    if Player.Level >= 6 and Player.Level <= 7 {
+        Warlock.BloodFury if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.Berserking if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.LifeTap if Player.Mana < 55 and Player.Health > 55 and not Player.IsCasting
+        Warlock.CurseOfWeakness if not Target.HasDebuff("Curse of Weakness") and Target.Health > 60 and not Player.IsCasting
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Corruption if not Target.HasDebuff("Corruption") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 40 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 40 and ((Target.HasDebuff("Immolate") and Target.HasDebuff("Corruption")) or Target.Health <= 35)))
+    }
+
+    # --- Bracket 3: Level 8 - 9 (Bane of Agony replaces Curse of Weakness) ---
+    if Player.Level >= 8 and Player.Level <= 9 {
+        Warlock.BloodFury if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.Berserking if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.LifeTap if Player.Mana < 55 and Player.Health > 55 and not Player.IsCasting
+        Warlock.BaneOfAgony if not Target.HasDebuff("Bane of Agony") and Target.Health > 40 and not Player.IsCasting
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Corruption if not Target.HasDebuff("Corruption") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 40 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 40 and ((Target.HasDebuff("Immolate") and Target.HasDebuff("Corruption")) or Target.Health <= 35)))
+    }
+
+    # --- Bracket 4: Level 10 - 19 (Drain Soul Shard Farming & Drain Life) ---
+    if Player.Level >= 10 and Player.Level <= 19 {
+        Warlock.BloodFury if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.Berserking if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.LifeTap if Player.Mana < 55 and Player.Health > 55 and not Player.IsCasting
+        Warlock.BaneOfAgony if not Target.HasDebuff("Bane of Agony") and Target.Health > 40 and not Player.IsCasting
+        Warlock.DrainSoul if Target.Health < 20 and Player.ItemCount("Soul Shard") < minShards and not Player.IsCasting and not Player.IsMoving
+        Warlock.DrainLife if Player.Level >= 14 and Player.Health < 50 and Player.Mana > 15 and Target.Health > 20 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Corruption if not Target.HasDebuff("Corruption") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 45 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 45 and ((Target.HasDebuff("Immolate") and Target.HasDebuff("Corruption")) or Target.Health <= 35) and (Target.Health >= 20 or Player.ItemCount("Soul Shard") >= minShards)))
+    }
+
+    # --- Bracket 5: Level 20 - 45 (Shadowburn, Conflagrate & Siphon Life) ---
+    if Player.Level >= 20 and Player.Level <= 45 {
+        Warlock.BloodFury if Target.Health > 35 and Player.Health > 50 and not Player.IsCasting
+        Warlock.Berserking if Target.Health > 35 and Player.Health > 50 and not Player.IsCasting
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.LifeTap if Player.Mana < 55 and Player.Health > 55 and not Player.IsCasting
+        Warlock.Shadowburn if Target.Health < 22 and Player.ItemCount("Soul Shard") >= minShards and not Player.IsCasting
+        Warlock.BaneOfAgony if not Target.HasDebuff("Bane of Agony") and Target.Health > 35 and not Player.IsCasting
+        Warlock.DrainSoul if Target.Health < 20 and Player.ItemCount("Soul Shard") < minShards and not Player.IsCasting and not Player.IsMoving
+        Warlock.DrainLife if Player.Health < 50 and Player.Mana > 15 and Target.Health > 20 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Conflagrate if Player.Level >= 30 and Target.HasDebuff("Immolate") and Target.Health > 15 and not Player.IsCasting
+        Warlock.Corruption if not Target.HasDebuff("Corruption") and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.SiphonLife if Player.Level >= 30 and not Target.HasDebuff("Siphon Life") and Target.Health > 35 and not Player.IsCasting
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 35 and ((Target.HasDebuff("Immolate") and Target.HasDebuff("Corruption")) or Target.Health <= 30) and (Target.Health >= 20 or Player.ItemCount("Soul Shard") >= minShards)))
+    }
+
+    # --- Bracket 6: Level 46+ (Full Endgame Kit + Incinerate Filler) ---
+    if Player.Level >= 46 {
+        Warlock.BloodFury if Target.Health > 35 and Player.Health > 50 and not Player.IsCasting
+        Warlock.Berserking if Target.Health > 35 and Player.Health > 50 and not Player.IsCasting
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.LifeTap if Player.Mana < 55 and Player.Health > 55 and not Player.IsCasting
+        Warlock.Shadowburn if Target.Health < 22 and Player.ItemCount("Soul Shard") >= minShards and not Player.IsCasting
+        Warlock.BaneOfAgony if not Target.HasDebuff("Bane of Agony") and Target.Health > 35 and not Player.IsCasting
+        Warlock.DrainSoul if Target.Health < 20 and Player.ItemCount("Soul Shard") < (minShards + 1) and not Player.IsCasting and not Player.IsMoving
+        Warlock.DrainLife if Player.Health < 50 and Player.Mana > 15 and Target.Health > 20 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Conflagrate if Target.HasDebuff("Immolate") and Target.Health > 15 and not Player.IsCasting
+        Warlock.Corruption if not Target.HasDebuff("Corruption") and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.SiphonLife if not Target.HasDebuff("Siphon Life") and Target.Health > 35 and not Player.IsCasting
+        Warlock.Incinerate if Target.HasDebuff("Immolate") and Player.Mana > 25 and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 30 and ((Target.HasDebuff("Immolate") and Target.HasDebuff("Corruption")) or Target.Health <= 30) and (Target.Health >= 20 or Player.ItemCount("Soul Shard") >= (minShards + 1))))
+    }
+}
+
+# ------------------------------------------------------------------------------
+# OUT-OF-COMBAT BUFFS, PET SUMMONING & CONSUMABLES
+# ------------------------------------------------------------------------------
+buffs {
+    # [TWEAK] Lowered mana threshold to 25% for faster pet recovery after combat.
+    # Prioritizes Voidwalker (Lvl 10+ with Soul Shard), falls back to Imp.
+    if not Player.HasPet or Pet.IsDead {
+        if Player.Level >= 10 and Player.ItemCount("Soul Shard") > 0 {
+            Warlock.SummonVoidwalker if Player.Mana > 25 and not Player.IsCasting and not Player.IsMoving
+        }
+        else {
+            Warlock.SummonImp if Player.Mana > 25 and not Player.IsCasting and not Player.IsMoving
+        }
+    }
+
+    # Self-armor upkeep (Demon Skin < 20, Demon Armor >= 20)
+    if Player.Level < 20 {
+        Warlock.DemonSkin if not Player.HasBuff("Demon Skin") and Player.Mana > 20 and not Player.IsCasting and not Player.IsMoving
+    }
+    else {
+        Warlock.DemonArmor if not Player.HasBuff("Demon Armor") and Player.Mana > 20 and not Player.IsCasting and not Player.IsMoving
+    }
+
+    # Maintain exactly one Healthstone in inventory across all item ranks
+    if Player.Level >= 10 {
+        Warlock.CreateHealthstone if Player.ItemCount("Minor Healthstone") == 0 and Player.ItemCount("Lesser Healthstone") == 0 and Player.ItemCount("Healthstone") == 0 and Player.ItemCount("Greater Healthstone") == 0 and Player.ItemCount("Major Healthstone") == 0 and Player.ItemCount("Soul Shard") > 0 and Player.Mana > 30 and not Player.IsCasting and not Player.IsMoving
+    }
+}
+
+# ------------------------------------------------------------------------------
+# REST & RECOVERY LOGIC
+# ------------------------------------------------------------------------------
+rest {
+    # Note: Time.Delay is forbidden here by OGScript validator.
+    # All actions below explicitly check `not Player.IsCasting` to protect 10s summons.
+
+    if Player.Level >= 6 {
+        Warlock.LifeTap if Player.Mana < 80 and Player.Health > 60 and not Player.IsCasting
+    }
+    Warlock.Cannibalize if Player.Health < 65 and not Player.HasBuff("Food") and not Player.IsCasting and not Player.IsMoving
+    Player.Eat if Player.Health < restDoneHealth and not Player.HasBuff("Food") and not Player.IsCasting and not Player.IsMoving
+    Player.Drink if Player.Mana < restDoneMana and not Player.HasBuff("Drink") and not Player.IsCasting and not Player.IsMoving
+}

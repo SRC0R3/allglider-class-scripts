@@ -1,0 +1,207 @@
+# ==============================================================================
+# Project:      AllGlider Combat Class - Hunter (Level 1 - 60)
+# Author:       Shen Rulλng
+# Copyright:    (c) 2026 Shen Rulλng
+# Made for:     AllGlider - https://www.allglider.com/
+# File:         classes/hunter/2.0-testing/hunter-v0.1.2.ogc
+# Version:      0.1.2 (MAJOR.MINOR = character level 1, PATCH = revision)
+# Language:     OGScript (AllGlider 2.0)
+# Description:  Level-adaptive all-round leveling hunter: ranged rotation
+#               outside 8 yd, melee rotation inside the Auto Shot dead zone,
+#               pet management. Spec-agnostic: talent spells that are not
+#               learned are skipped by the engine.
+# Spec:         Marksmanship planned [VERIFY], works without talents
+# Race:         Night Elf (Teldrassil start)
+#
+# Requirements:
+# - Ranged weapon + ammo in the quiver. The script cannot see ammo count.
+# - From level 10: tamed pet. Call Pet, Revive Pet and Mend Pet on a bar.
+# - The client needs a `bindings-cache.wtf` for the character, otherwise only
+#   the main bar's default keys are detected (Event.log 2026-11-26).
+#
+# Status: Level 1-2 tested (Event.log 2026-11-26 22:09-22:18): Auto Shot fires
+#         once per pull without spam, Raptor Strike in melee. Values marked
+#         [VERIFY] come from guides or the action catalog.
+#
+# Changelog v0.1.2:
+# - [NEW] Elune's Light (Night Elf racial, +10% crit for 15s, 3 min CD) on
+#         elites, 2+ attackers or below 50% player HP, while the target still
+#         has more than 60% HP. Tooltip confirmed in-game.
+# - [CLEANUP] Removed the `#@trained` copy note from Requirements.
+#
+# Changelog v0.1.1 (review against docs, warlock log lessons, Event.log
+# 2026-11-26 21:56-22:01):
+# - [FIX] Mend Pet checks `Pet.HasBuff("Mend Pet")` instead of the player.
+#         The heal sits on the pet, so the old check restarted the channel.
+# - [FIX] Rest: Eat/Drink only with `Player.FoodCount > 0` /
+#         `Player.WaterCount > 0` (warlock v1.5.4 lesson). restMana 35 -> 30,
+#         restDoneMana 80 -> 75.
+# - [FIX] Combat and pull rules wait for `not Player.IsCasting`, so instant
+#         shots do not cut Aimed Shot or the Mend Pet channel.
+# - [REMOVED] Kite step `player.WalkBackward(10)` and `kiteMode`. Same risk as
+#             the warlock `StrafeRight` step that got stuck for 15s.
+# - [REMOVED] Racials of other races (Will to Survive, Will of the Forsaken,
+#             Blood Fury, Berserking). Character is a Night Elf.
+# - [CHANGE] Level gates that only asked "is the spell learned yet" removed.
+#            The engine skips unlearned spells, and WoW Forever trainer levels
+#            are not confirmed. Kept: Serpent Sting only up to level 9.
+# - [CHANGE] Aspect choice via `Player.HasSpell("Aspect of the Hawk")`
+#            instead of a level check.
+# - [CHANGE] Melee branch: Auto Attack / Raptor Strike from <= 5 yd also in
+#            `pull`.
+# - [VERIFY] `Hunter.AutoShot if not Player.Shooting`: if the client does not
+#            report `Shooting`, the bot presses the Auto Shot toggle again.
+#            Check the first fight log for Auto Shot spam.
+# - [VERIFY] Elune's Light (Night Elf, slot 9, CD 180s) left out until its
+#            WoW Forever effect is known. Shadowmeld not used.
+# - [OPEN] Dungeon mode (no Multi-Shot on CC, pet Growl off) not built yet.
+#
+# Changelog v0.1.0:
+# - [NEW] Initial level-adaptive draft, built from the WoW Forever guides
+#         (Maxroll, Fextralife) and the AllGlider 2.0 action catalog.
+# ==============================================================================
+
+class "Hunter"
+
+# ------------------------------------------------------------------------------
+# CONFIGURATION & THRESHOLDS
+# ------------------------------------------------------------------------------
+settings {
+    combatRange    = 30.0       # Max engagement distance in yards
+    restHealth     = 60         # Trigger rest phase below this HP %
+    restMana       = 30         # Trigger rest phase below this Mana %
+    restDoneHealth = 90         # Exit rest phase once HP % reaches target
+    restDoneMana   = 75         # Exit rest phase once Mana % reaches target
+    usesMana       = true
+    potionHealth   = 35         # Emergency Healthstone/Potion threshold (%)
+
+    # Pet
+    petMendHealth  = 45         # Mend Pet in combat below this pet HP %
+    petPanicHealth = 20         # Mend Pet in emergency below this pet HP %
+
+    # Ranged / melee switch, AoE & Anti-Detection
+    deadZone       = 8          # Auto Shot minimum range in yards
+    aoeAdds        = 2          # Minimum total attackers for Multi-Shot
+    humanize       = true       # Inject randomized reaction delays in combat
+    minDelay       = 100        # Minimum humanizer delay (ms)
+    maxDelay       = 250        # Maximum humanizer delay (ms)
+    stealthMode    = true       # Suppress AoE when friendly players are near
+    scanRadius     = 35         # Detection radius (yards) for friendly players
+}
+
+# ------------------------------------------------------------------------------
+# EMERGENCY & SURVIVAL OVERRIDES (Highest Priority)
+# ------------------------------------------------------------------------------
+emergency {
+    # Feign Death when overwhelmed (skipped until learned) [VERIFY behavior
+    # after Feign Death: does the bot stand up right away?]
+    Hunter.FeignDeath if Player.Health < 20 and Attackers >= 2
+
+    # Pet about to die: Mend Pet (channel, stops Auto Shot while it lasts)
+    Hunter.MendPet if Player.HasPet and not Pet.IsDead and Pet.Health < petPanicHealth and Player.Mana > 15 and not Player.IsCasting and not Pet.HasBuff("Mend Pet")
+
+    # Rate-limited, the stone stays in the bags while on cooldown
+    Player.HealthPotion Wait(120) if Player.Health < potionHealth and Target.Health > 20 and (Player.InventorySearch("Healthstone") > 0 or Player.InventorySearch("Healing Potion") > 0)
+}
+
+# ------------------------------------------------------------------------------
+# PULL & OPENER LOGIC
+# ------------------------------------------------------------------------------
+pull {
+    Pet.Attack if Player.HasPet and not Pet.IsDead and not Pet.IsAttacking
+
+    # Ranged opener. `pull` runs every matching rule in order, these are meant
+    # to chain (mark, then shot, then Auto Shot), not to be alternatives.
+    if Target.Distance >= deadZone and not Player.IsCasting {
+        Hunter.HuntersMark if not Target.HasDebuff("Hunter's Mark") and Player.Mana > 20
+        Hunter.AimedShot if Target.Health > 70 and Player.Mana > 40 and not Player.IsMoving
+        Hunter.SerpentSting if Player.Level <= 9 and not Target.HasDebuff("Serpent Sting") and Player.Mana > 20
+        Hunter.AutoShot if not Player.Shooting
+    }
+
+    # Target already in melee range
+    if Target.Distance <= 5.0 and not Player.IsCasting {
+        Hunter.AutoAttack if not Player.AutoAttacking
+        Hunter.RaptorStrike
+    }
+}
+
+# ------------------------------------------------------------------------------
+# MAIN COMBAT ROTATION
+# ------------------------------------------------------------------------------
+combat {
+    # Humanizer delay (restricted to combat/emergency by OGScript engine)
+    if humanize and not Player.IsCasting {
+        Time.Delay(Rand(minDelay, maxDelay))
+    }
+
+    # Pet control
+    Pet.Attack if Player.HasPet and not Pet.IsDead and not Pet.OnMyTarget and not Player.IsCasting
+    Hunter.MendPet if Player.HasPet and not Pet.IsDead and Pet.Health < petMendHealth and Player.Mana > 30 and not Pet.HasBuff("Mend Pet") and not Player.IsCasting
+
+    # Burst cooldowns on elites, packs or when it gets tight
+    # Elune's Light: Night Elf racial, +10% crit for 15s, 3 min CD
+    # Buff name assumed identical to the spell name [VERIFY]
+    Hunter.ElunesLight if Target.Health > 60 and (Target.IsElite or Attackers >= 2 or Player.Health < 50) and not Player.HasBuff("Elune's Light") and not Player.IsCasting
+    # Rapid Fire: skipped until learned
+    Hunter.RapidFire if Target.Health > 60 and (Target.IsElite or Attackers >= 2) and not Player.IsCasting
+
+    # --- MELEE: target inside the Auto Shot dead zone ---
+    # Between 5 and 8 yd no rule fires; the mob normally closes in by itself.
+    if Target.Distance < deadZone and not Player.IsCasting {
+        Hunter.AutoAttack if Target.Distance <= 5.0 and not Player.AutoAttacking
+        Hunter.MongooseBite if Target.Distance <= 5.0
+        Hunter.RaptorStrike if Target.Distance <= 5.0 and Player.Mana > 10
+        Hunter.WingClip if Target.Distance <= 5.0 and not Target.HasDebuff("Wing Clip") and not Target.IsPlayer and Player.Mana > 15
+    }
+
+    # --- RANGED: target outside the dead zone ---
+    if Target.Distance >= deadZone and not Player.IsCasting {
+        Hunter.AutoShot if not Player.Shooting
+
+        # Multi-target (suppressed if stealthMode detects nearby players)
+        Hunter.MultiShot if Attackers >= aoeAdds and (not stealthMode or NearbyFriendlyPlayers(scanRadius) == 0) and Player.Mana > 30 and not Player.IsMoving
+
+        # Slow a mob that runs at you while the pet has no aggro
+        Hunter.ConcussiveShot if Target.TargetingMe and not Pet.HasAggro and not Target.HasDebuff("Concussive Shot") and Target.Distance < 20 and Player.Mana > 15
+
+        # Single target priority (WoW Forever leveling, Maxroll)
+        Hunter.HuntersMark if not Target.HasDebuff("Hunter's Mark") and Target.Health > 40 and Player.Mana > 20
+        Hunter.KillCommand if Player.HasPet and not Pet.IsDead
+        Hunter.SerpentSting if not Target.HasDebuff("Serpent Sting") and Target.Health > 60 and (Player.Level <= 9 or Target.IsElite) and Player.Mana > 20
+        Hunter.AimedShot if Target.Health > 50 and Player.Mana > 40 and not Player.IsMoving
+        # Hawk count cannot be read, Wait(12) is a stand-in [VERIFY]
+        Hunter.SummonHawk Wait(12) if Target.Health > 60 and Player.Mana > 50
+        Hunter.ArcaneShot if Target.Health > 30 and Player.Mana > 30
+    }
+}
+
+# ------------------------------------------------------------------------------
+# OUT-OF-COMBAT BUFFS & PET
+# ------------------------------------------------------------------------------
+buffs {
+    # Pet: revive first, Call Pet has a 10s action cooldown so Revive Pet
+    # gets its turn when the pet is dead (stock actions.yaml note)
+    Hunter.RevivePet if Pet.IsDead and Player.Mana > 35 and not Player.IsCasting and not Player.IsMoving
+    Hunter.CallPet if not Player.HasPet and not Player.IsCasting
+    Hunter.MendPet if Player.HasPet and not Pet.IsDead and Pet.Health < 70 and Player.Mana > 30 and not Pet.HasBuff("Mend Pet") and not Player.IsCasting
+
+    # Aspects: Hawk once learned, Monkey before that
+    if Player.HasSpell("Aspect of the Hawk") {
+        Hunter.AspectOfTheHawk if not Player.HasBuff("Aspect of the Hawk") and Player.Mana > 15 and not Player.IsCasting
+    }
+    else {
+        Hunter.AspectOfTheMonkey if not Player.HasBuff("Aspect of the Monkey") and Player.Mana > 15 and not Player.IsCasting
+    }
+}
+
+# ------------------------------------------------------------------------------
+# REST & RECOVERY LOGIC
+# ------------------------------------------------------------------------------
+rest {
+    # Note: Time.Delay is forbidden here by OGScript validator.
+    # `Player.Sit` left out until the built-in action ships (custom chat
+    # actions are ignored by the engine).
+    Player.Eat if Player.FoodCount > 0 and Player.Health < restDoneHealth and not Player.HasBuff("Food") and not Player.HasBuff("Refreshment") and not Player.IsCasting and not Player.IsMoving
+    Player.Drink if Player.WaterCount > 0 and Player.Mana < restDoneMana and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.IsCasting and not Player.IsMoving
+}

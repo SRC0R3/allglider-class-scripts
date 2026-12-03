@@ -1,0 +1,324 @@
+# ==============================================================================
+# Project:      AllGlider Combat Class - Hunter (Level 1 - 60)
+# Author:       Shen Rulλng
+# Copyright:    (c) 2026 Shen Rulλng
+# Made for:     AllGlider - https://www.allglider.com/
+# File:         classes/hunter/2.0-testing/hunter-v0.5.3.ogc
+# Version:      0.5.3 (MAJOR.MINOR = character level 5, PATCH = revision)
+# Language:     OGScript (AllGlider 2.0)
+# Description:  Level-adaptive all-round leveling hunter: ranged rotation
+#               outside 8 yd, melee rotation inside the Auto Shot dead zone,
+#               pet management. Spec-agnostic: spells that are not learned or
+#               not on a bar are skipped by the engine.
+# Spec:         Marksmanship planned [VERIFY], works without talents
+# Race:         Night Elf (Teldrassil start)
+#
+# Requirements:
+# - Ranged weapon + ammo in the quiver. The script cannot see ammo count.
+# - From level 10: tamed pet. Call Pet, Revive Pet and Mend Pet on a bar.
+# - Spells and items can sit on any visible bar. The bot presses the key or
+#   clicks the button (Event.log 2026-11-26).
+#
+# Trainer spells (WoW Forever hunter trainer, screenshots 2026-11-26), first
+# rank only. Higher ranks are used automatically from the action bar.
+#   4  Aspect of the Monkey, Serpent Sting      6  Arcane Shot, Hunter's Mark
+#   8  Concussive Shot, Parry                  10  Aspect of the Hawk
+#  12  Wing Clip, Mend Pet, Distracting Shot   16  Mongoose Bite, Immol. Trap
+#  18  Multi-Shot                              20  Aimed Shot, Aspect of the
+#      Cheetah, Disengage, Freezing Trap           22  Scorpid Sting
+#  26  Rapid Fire                              28  Frost Trap
+#  30  Feign Death, Aspect of the Beast        34  Explosive Trap
+#  36  Viper Sting                             40  Aspect of the Pack, Volley
+#  46  Aspect of the Wild
+#  Talents (rank 2+ at the trainer): Counterattack, Trueshot Aura,
+#  Summon Hawk, Sniper Shot. Kill Command is NOT at the trainer.
+#
+# Pet trainer (screenshots 2026-11-26): only passives (Great Stamina,
+# Natural Armor, Arcane/Fire/Frost/Nature/Shadow Resistance) and Growl
+# (rank 3 from level 20, ranks 1-2 come with the pet). Attacks such as
+# Claw or Bite depend on the pet family and are not trained there.
+#
+# Status: Level 1-5 tested in quest mode (Event.log 2026-11-26 23:27 to
+#         2026-11-27 00:32): 36 kills, no deaths, pull with Serpent Sting,
+#         no Auto Shot spam. Level 20 feedback from the dev (v0.5.2): only
+#         Hunter's Mark, pet and Auto Shot were used, fixed in v0.5.3.
+#
+# Changelog v0.5.3 (dev feedback waldeezyy, his test at level 20, 2026-11-29):
+# - [FIX]  Pull only within `combatRange` (30 yd). Hunter's Mark has 100 yd
+#         range, so the pull fired far away, sent the pet and the bot just
+#         stood there.
+# - [FIX]  Hunter's Mark rate-limited with `Wait(20)` in pull and combat.
+#         It was cast over and over and used up the mana that Aimed Shot /
+#         Arcane Shot need (both gated by mana). [VERIFY] whether
+#         `Target.HasDebuff("Hunter's Mark")` sees the debuff at all.
+# - [FIX]  Serpent Sting at every level (was only up to level 9 / elites),
+#         `Wait(10)` as a safety in case the debuff name differs.
+# - [NEW]  Step back out of the dead zone when the pet holds the mob:
+#         `player.WalkBackward(backStep)` if the target is closer than 8 yd,
+#         the pet has aggro and no mob targets the player. Then the ranged
+#         rotation takes over (`kiteBack`, default on). [VERIFY] the bot may
+#         walk into other mobs.
+# - [REMOVED] Pet Growl/Bite/Claw rules and `petTaunt`: pets use their
+#         abilities on autocast by themselves (dev). Pet.Attack stays.
+#
+# Changelog v0.5.2 (web research on Aspect of the Monkey, 2026-11-27):
+# - [FIX]  Monkey buff may be called "Monkey Guard" on WoW Forever (wclbox,
+#         build 1.60.1.71139), not "Aspect of the Monkey". The Monkey rule
+#         and the Hawk rule now check both names, so the bot does not recast
+#         (and possibly toggle off) an active Monkey. [VERIFY] buff tooltip.
+# - [INFO] WoW Forever has no aspect stance bar for hunters, aspects are
+#         normal spells on an action bar (Blizzard forum, Oct 2026).
+#         Monkey: 20 mana, instant, no cooldown, 100 yd range (Classic: 0).
+#
+# Changelog v0.5.1:
+# - [FIX]  Aspect of the Monkey without `Player.HasSpell`: it now only checks
+#         that Hawk is not active. Hawk comes first in the rule order, so from
+#         level 10 Hawk wins. Reason: in the 1 h quest log (no manual input)
+#         Monkey was never cast, so the `if Player.HasSpell(...) else` branch
+#         or `HasSpell` itself did not work as expected. [VERIFY]
+#
+# Changelog v0.5.0 (character level 5, quest mode log):
+# - [FIX]  Aspects without `if/else`: Monkey now checks
+#         `not Player.HasSpell("Aspect of the Hawk")` itself. In the log
+#         Monkey was never cast (maybe already active by hand). [VERIFY]
+# - [INFO] Removed the `bindings-cache.wtf` requirement: the bot also clicks
+#         buttons on other bars.
+#
+# Changelog v0.3.1 (pet trainer list):
+# - [NEW] Pet abilities pressed by the script, no autocast needed:
+#         `Pet.Growl` when a mob attacks the player instead of the pet
+#         (`petTaunt`, turn off for dungeons), `Pet.Claw` / `Pet.Bite` as pet
+#         damage. Rules for abilities the pet family lacks are skipped.
+#         [VERIFY] Pet ability names on WoW Forever, pet bar detection
+#         without `bindings-cache.wtf`, focus via `Pet.Power` (raw focus).
+# - [INFO] Pet passives from the pet trainer need no rules.
+#
+# Changelog v0.3.0 (character level 3, full trainer list):
+# - [NEW] Trueshot Aura (talent) kept up in `buffs`.
+# - [NEW] Viper Sting on targets that have mana while own mana < 70%.
+#         Serpent Sting waits while Viper Sting is on the target (one sting
+#         per hunter). [VERIFY] `Target.ManaReal` is 0 on non-caster mobs.
+# - [NEW] Sniper Shot (talent) after Aimed Shot. [VERIFY] cast time/cooldown.
+# - [NEW] Counterattack (talent) in melee, like Mongoose Bite only usable
+#         after a parry/dodge.
+# - [NEW] Aspect of the Cheetah while travelling (`useCheetah`, default OFF:
+#         Cheetah dazes when hit). Switches back to Hawk at travel end and in
+#         combat. [VERIFY] untested `travelling` block.
+# - [CHANGE] Wing Clip only when the target attacks the player
+#            (`Target.TargetingMe`), saves mana while the pet tanks.
+# - [CHANGE] Aspect of the Hawk/Monkey in `buffs` is not cast over an active
+#            Aspect of the Cheetah (would ping-pong while travelling).
+# - [VERIFY] Kill Command is not offered by the trainer. Rule kept, the
+#            engine skips it if it does not exist.
+# - [SKIP] Volley (ground target), traps (vanilla: out of combat only,
+#          [VERIFY] on WoW Forever), Disengage, Distracting Shot, Scorpid
+#          Sting, Scare Beast, Aspect of the Beast/Pack/Wild, tracking,
+#          Flare, Eagle Eye, Eyes of the Beast, Beast Lore.
+#
+# Changelog v0.1.2:
+# - [NEW] Elune's Light (Night Elf racial, +10% crit for 15s, 3 min CD) on
+#         elites, 2+ attackers or below 50% player HP, while the target still
+#         has more than 60% HP. Tooltip confirmed in-game.
+# - [CLEANUP] Removed the `#@trained` copy note from Requirements.
+#
+# Changelog v0.1.1 (review against docs, warlock log lessons, Event.log
+# 2026-11-26 21:56-22:01):
+# - [FIX] Mend Pet checks `Pet.HasBuff("Mend Pet")` instead of the player.
+# - [FIX] Rest: Eat/Drink only with `Player.FoodCount > 0` /
+#         `Player.WaterCount > 0`. restMana 35 -> 30, restDoneMana 80 -> 75.
+# - [FIX] Combat and pull rules wait for `not Player.IsCasting`.
+# - [REMOVED] Kite step `player.WalkBackward(10)` and `kiteMode`.
+# - [REMOVED] Racials of other races.
+# - [CHANGE] Level gates that only asked "is the spell learned yet" removed.
+#            Kept: Serpent Sting only up to level 9.
+# - [CHANGE] Aspect choice via `Player.HasSpell("Aspect of the Hawk")`.
+# - [CHANGE] Melee branch: Auto Attack / Raptor Strike from <= 5 yd also in
+#            `pull`.
+# - [OPEN] Dungeon mode (no Multi-Shot on CC, pet Growl off) not built yet.
+#
+# Changelog v0.1.0:
+# - [NEW] Initial level-adaptive draft, built from the WoW Forever guides
+#         (Maxroll, Fextralife) and the AllGlider 2.0 action catalog.
+# ==============================================================================
+
+class "Hunter"
+
+# ------------------------------------------------------------------------------
+# CONFIGURATION & THRESHOLDS
+# ------------------------------------------------------------------------------
+settings {
+    combatRange    = 30.0       # Max engagement distance in yards
+    restHealth     = 60         # Trigger rest phase below this HP %
+    restMana       = 30         # Trigger rest phase below this Mana %
+    restDoneHealth = 90         # Exit rest phase once HP % reaches target
+    restDoneMana   = 75         # Exit rest phase once Mana % reaches target
+    usesMana       = true
+    potionHealth   = 35         # Emergency Healthstone/Potion threshold (%)
+
+    # Pet
+    petMendHealth  = 45         # Mend Pet in combat below this pet HP %
+    petPanicHealth = 20         # Mend Pet in emergency below this pet HP %
+
+    # Ranged / melee switch, AoE & Anti-Detection
+    deadZone       = 8          # Auto Shot minimum range in yards
+    kiteBack       = true       # Step back out of melee while the pet holds the mob
+    backStep       = 8          # Yards to walk back (ends at ~11 yd from the mob)
+    aoeAdds        = 2          # Minimum total attackers for Multi-Shot
+    humanize       = true       # Inject randomized reaction delays in combat
+    minDelay       = 100        # Minimum humanizer delay (ms)
+    maxDelay       = 250        # Maximum humanizer delay (ms)
+    stealthMode    = true       # Suppress AoE when friendly players are near
+    scanRadius     = 35         # Detection radius (yards) for friendly players
+
+    # Travel
+    useCheetah     = false      # Aspect of the Cheetah while travelling (dazes when hit)
+}
+
+# ------------------------------------------------------------------------------
+# EMERGENCY & SURVIVAL OVERRIDES (Highest Priority)
+# ------------------------------------------------------------------------------
+emergency {
+    # Feign Death when overwhelmed (level 30) [VERIFY behavior after Feign
+    # Death: does the bot stand up right away?]
+    Hunter.FeignDeath if Player.Health < 20 and Attackers >= 2
+
+    # Pet about to die: Mend Pet (channel, stops Auto Shot while it lasts)
+    Hunter.MendPet if Player.HasPet and not Pet.IsDead and Pet.Health < petPanicHealth and Player.Mana > 15 and not Player.IsCasting and not Pet.HasBuff("Mend Pet")
+
+    # Rate-limited, the stone stays in the bags while on cooldown
+    Player.HealthPotion Wait(120) if Player.Health < potionHealth and Target.Health > 20 and (Player.InventorySearch("Healthstone") > 0 or Player.InventorySearch("Healing Potion") > 0)
+}
+
+# ------------------------------------------------------------------------------
+# PULL & OPENER LOGIC
+# ------------------------------------------------------------------------------
+pull {
+    # Only within combatRange: Hunter's Mark has 100 yd range and would fire
+    # (and send the pet) long before the bot is in shooting range.
+    Pet.Attack if Player.HasPet and not Pet.IsDead and not Pet.IsAttacking and Target.Distance <= combatRange
+
+    # Ranged opener. `pull` runs every matching rule in order, these are meant
+    # to chain (mark, then shot, then Auto Shot), not to be alternatives.
+    if Target.Distance >= deadZone and Target.Distance <= combatRange and not Player.IsCasting {
+        Hunter.HuntersMark Wait(20) if not Target.HasDebuff("Hunter's Mark") and Player.Mana > 20
+        Hunter.AimedShot if Target.Health > 70 and Player.Mana > 40 and not Player.IsMoving
+        Hunter.SerpentSting Wait(10) if not Target.HasDebuff("Serpent Sting") and Player.Mana > 20
+        Hunter.AutoShot if not Player.Shooting
+    }
+
+    # Target already in melee range
+    if Target.Distance <= 5.0 and not Player.IsCasting {
+        Hunter.AutoAttack if not Player.AutoAttacking
+        Hunter.RaptorStrike
+    }
+}
+
+# ------------------------------------------------------------------------------
+# MAIN COMBAT ROTATION
+# ------------------------------------------------------------------------------
+combat {
+    # Humanizer delay (restricted to combat/emergency by OGScript engine)
+    if humanize and not Player.IsCasting {
+        Time.Delay(Rand(minDelay, maxDelay))
+    }
+
+    # Leave Aspect of the Cheetah (dazes when hit) as soon as a fight starts
+    Hunter.AspectOfTheHawk if Player.HasBuff("Aspect of the Cheetah") and not Player.IsCasting
+
+    # Pet control
+    Pet.Attack if Player.HasPet and not Pet.IsDead and not Pet.OnMyTarget and not Player.IsCasting
+    Hunter.MendPet if Player.HasPet and not Pet.IsDead and Pet.Health < petMendHealth and Player.Mana > 30 and not Pet.HasBuff("Mend Pet") and not Player.IsCasting
+
+    # Burst cooldowns on elites, packs or when it gets tight
+    # Elune's Light: Night Elf racial, +10% crit for 15s, 3 min CD
+    # Buff name assumed identical to the spell name [VERIFY]
+    Hunter.ElunesLight if Target.Health > 60 and (Target.IsElite or Attackers >= 2 or Player.Health < 50) and not Player.HasBuff("Elune's Light") and not Player.IsCasting
+    # Rapid Fire (level 26)
+    Hunter.RapidFire if Target.Health > 60 and (Target.IsElite or Attackers >= 2) and not Player.IsCasting
+
+    # --- MELEE: target inside the Auto Shot dead zone ---
+    # Between 5 and 8 yd no rule fires; the mob normally closes in by itself.
+    if Target.Distance < deadZone and not Player.IsCasting {
+        # Pet holds the mob and nothing hits the player: walk back out of the
+        # dead zone (~11 yd), then the ranged rules take over. [VERIFY]
+        player.WalkBackward(backStep) if kiteBack and Player.HasPet and not Pet.IsDead and Pet.HasAggro and not Target.TargetingMe and Player.AggroedMobsCount == 0
+        Hunter.AutoAttack if Target.Distance <= 5.0 and not Player.AutoAttacking
+        # Mongoose Bite / Counterattack only light up after a dodge / parry
+        Hunter.MongooseBite if Target.Distance <= 5.0
+        Hunter.Counterattack if Target.Distance <= 5.0
+        Hunter.RaptorStrike if Target.Distance <= 5.0 and Player.Mana > 10
+        Hunter.WingClip if Target.Distance <= 5.0 and Target.TargetingMe and not Target.HasDebuff("Wing Clip") and Player.Mana > 15
+    }
+
+    # --- RANGED: target outside the dead zone ---
+    if Target.Distance >= deadZone and not Player.IsCasting {
+        Hunter.AutoShot if not Player.Shooting
+
+        # Multi-target (suppressed if stealthMode detects nearby players)
+        Hunter.MultiShot if Attackers >= aoeAdds and (not stealthMode or NearbyFriendlyPlayers(scanRadius) == 0) and Player.Mana > 30 and not Player.IsMoving
+
+        # Slow a mob that runs at you while the pet has no aggro
+        Hunter.ConcussiveShot if Target.TargetingMe and not Pet.HasAggro and not Target.HasDebuff("Concussive Shot") and Target.Distance < 20 and Player.Mana > 15
+
+        # Single target priority (WoW Forever leveling, Maxroll)
+        Hunter.HuntersMark Wait(20) if not Target.HasDebuff("Hunter's Mark") and Target.Health > 40 and Player.Mana > 20
+        # Not offered by the trainer, skipped if it does not exist [VERIFY]
+        Hunter.KillCommand if Player.HasPet and not Pet.IsDead
+
+        # Stings: only one per hunter on a target. Viper Sting (36) drains
+        # mana from casters, Serpent Sting on everything else.
+        Hunter.ViperSting if Target.ManaReal > 0 and Player.Mana < 70 and Player.Mana > 10 and Target.Health > 40 and not Target.HasDebuff("Viper Sting")
+        Hunter.SerpentSting Wait(10) if not Target.HasDebuff("Serpent Sting") and not Target.HasDebuff("Viper Sting") and Target.Health > 50 and Player.Mana > 20
+
+        Hunter.AimedShot if Target.Health > 50 and Player.Mana > 40 and not Player.IsMoving
+        # Sniper Shot (talent, 2s cast) [VERIFY cooldown on WoW Forever]
+        Hunter.SniperShot if Target.Health > 40 and Player.Mana > 40 and not Player.IsMoving
+        # Hawk count cannot be read, Wait(12) is a stand-in [VERIFY]
+        Hunter.SummonHawk Wait(12) if Target.Health > 60 and Player.Mana > 50
+        Hunter.ArcaneShot if Target.Health > 30 and Player.Mana > 30
+    }
+}
+
+# ------------------------------------------------------------------------------
+# OUT-OF-COMBAT BUFFS & PET
+# ------------------------------------------------------------------------------
+buffs {
+    # Pet: revive first, Call Pet has a 10s action cooldown so Revive Pet
+    # gets its turn when the pet is dead (stock actions.yaml note)
+    Hunter.RevivePet if Pet.IsDead and Player.Mana > 35 and not Player.IsCasting and not Player.IsMoving
+    Hunter.CallPet if not Player.HasPet and not Player.IsCasting
+    Hunter.MendPet if Player.HasPet and not Pet.IsDead and Pet.Health < 70 and Player.Mana > 30 and not Pet.HasBuff("Mend Pet") and not Player.IsCasting
+
+    # Marksmanship talent aura
+    Hunter.TrueshotAura if not Player.HasBuff("Trueshot Aura") and Player.Mana > 15 and not Player.IsCasting
+
+    # Aspects: Hawk first (skipped until learned), Monkey only while Hawk is
+    # not active. Never over Cheetah
+    # (travel aspect, replaced at travel end / in combat).
+    # Monkey buff: "Monkey Guard" per wclbox, both names checked [VERIFY]
+    Hunter.AspectOfTheHawk if not Player.HasBuff("Aspect of the Hawk") and not Player.HasBuff("Aspect of the Cheetah") and Player.Mana > 15 and not Player.IsCasting
+    Hunter.AspectOfTheMonkey if not Player.HasBuff("Aspect of the Hawk") and not Player.HasBuff("Aspect of the Monkey") and not Player.HasBuff("Monkey Guard") and not Player.HasBuff("Aspect of the Cheetah") and Player.Mana > 15 and not Player.IsCasting
+}
+
+# ------------------------------------------------------------------------------
+# REST & RECOVERY LOGIC
+# ------------------------------------------------------------------------------
+rest {
+    # Note: Time.Delay is forbidden here by OGScript validator.
+    # `Player.Sit` left out until the built-in action ships (custom chat
+    # actions are ignored by the engine).
+    Player.Eat if Player.FoodCount > 0 and Player.Health < restDoneHealth and not Player.HasBuff("Food") and not Player.HasBuff("Refreshment") and not Player.IsCasting and not Player.IsMoving
+    Player.Drink if Player.WaterCount > 0 and Player.Mana < restDoneMana and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.IsCasting and not Player.IsMoving
+}
+
+# ------------------------------------------------------------------------------
+# TRAVELLING (2.0 only) [VERIFY] untested
+# ------------------------------------------------------------------------------
+travelling {
+    OnTravelBegin {
+        Hunter.AspectOfTheCheetah if useCheetah and not Player.HasBuff("Aspect of the Cheetah") and not Player.IsMounted and not Player.IsCasting
+    }
+    OnTravelEnd {
+        Hunter.AspectOfTheHawk if Player.HasBuff("Aspect of the Cheetah")
+    }
+}
