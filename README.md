@@ -1,28 +1,102 @@
-# AllGlider Class Scripts by Shen Rulλng
+<div align="center">
 
-OGScript combat class scripts for [AllGlider](https://www.allglider.com/) 2.0.
+# ⚔️ AllGlider Class Scripts
 
-## Classes
+**Level-adaptive combat classes for [AllGlider](https://www.allglider.com/) 2.0 by Shen Rulλng**
 
-| Class   | Current version | File |
-| ------- | --------------- | ---- |
-| Druid   | v1.2.0          | `classes/druid/2.0-testing/druid-v1.2.0.ogc` |
-| Hunter  | v2.0.3          | `classes/hunter/2.0-testing/hunter-v2.0.3.ogc` |
-| Warlock | v1.5.4          | `classes/warlock/2.0-testing/warlock-v1.5.4.ogc` |
+![AllGlider](https://img.shields.io/badge/AllGlider-2.0-2b6cb0?style=for-the-badge)
+![OGScript](https://img.shields.io/badge/OGScript-.ogc-6b46c1?style=for-the-badge)
+![WoW Forever](https://img.shields.io/badge/WoW%20Forever-1.60.1-c05621?style=for-the-badge)
+![Classes](https://img.shields.io/badge/classes-3-2f855a?style=for-the-badge)
 
-Older versions are in the `archive/` folder of each class.
+</div>
 
-## Branches
+---
+
+## 📦 Classes
+
+| Class | Version | Style | File |
+| ----- | ------- | ----- | ---- |
+| 🐻 **Druid**   | `v1.2.0` | Caster → Bear → Cat hybrid       | [`druid-v1.2.0.ogc`](classes/druid/2.0-testing/druid-v1.2.0.ogc) |
+| 🏹 **Hunter**  | `v2.0.3` | Ranged + melee with pet          | [`hunter-v2.0.3.ogc`](classes/hunter/2.0-testing/hunter-v2.0.3.ogc) |
+| 🔥 **Warlock** | `v1.5.4` | Destruction with pet and shards  | [`warlock-v1.5.4.ogc`](classes/warlock/2.0-testing/warlock-v1.5.4.ogc) |
+
+All scripts grow with the character from level 1: spells that are not learned yet are skipped, new ranks are picked up from the action bar.
+
+---
+
+## ✨ Highlights
+
+### 🐻 Druid
+- **Smart form logic**: Caster until level 15, Bear from 16, Cat for single targets from 20, back to Bear when adds join
+- **No form flipping**: leaves a form only to heal or rest, with a health gap so it does not shift back and forth
+- **Mana reserve**: keeps mana for a heal instead of spending it all on Wrath and Moonfire
+- Self-buffs (Mark of the Wild, Thorns) without recast loops
+
+### 🏹 Hunter
+- **Dead-zone handling**: ranged rotation outside 8 yd, melee rotation inside the Auto Shot dead zone
+- **Kiting**: sends the pet first, steps back out of melee while the pet holds the mob
+- **Pet care**: Mend Pet in combat and as an emergency, Call / Revive Pet when needed
+- **Disengage** when the mob turns on the hunter, Multi-Shot on adds
+
+### 🔥 Warlock
+- **Destruction leveling rotation** that scales with the character level
+- **Pet management** including Voidwalker Sacrifice in emergencies
+- **Soul Shard economy**: keeps a shard reserve in the bags
+- **Anti-gank defense** and protection against interrupted casts
+
+### ⚙️ All classes
+- 🎲 **Humanizer**: random reaction delays in combat
+- 👀 **Discreet AoE**: no AoE spells while other players are nearby
+- 🍞 **Clean rest phase**: eats and drinks only when food and water are in the bags
+- 🧪 **Emergency rules**: potions and healthstones at low health
+- 🔧 **Tunable**: every threshold sits in the `settings` block at the top of the script
+
+---
+
+## 🚀 Quick start
+
+1. Download the script for your class from the `stable` branch.
+2. Copy it into the AllGlider `data/classes/` folder and rename it, e.g. `warlock-v1.5.4.ogc` → `warlock.ogc`.
+3. Put your spells on any visible action bar and start AllGlider.
+
+---
+
+## 🌿 Branches
 
 | Branch    | Content |
 | --------- | ------- |
-| `stable`  | Tested class scripts. Use this branch for releases. |
-| `testing` | Work in progress. New versions land here first. |
+| `stable`  | ✅ Tested in game. Use this branch for releases. |
+| `testing` | 🧪 Work in progress. New versions land here first. |
 
-## Versioning
+Older versions are in the `archive/` folder of each class.
+
+## 🔢 Versioning
 
 Files are named `<class>-v<MAJOR>.<MINOR>.<PATCH>.ogc`. MAJOR.MINOR is the character level the script was last updated for (level 15 = `1.5`, level 20 = `2.0`), PATCH is the revision at that level.
 
-## Copyright
+---
 
-© 2026 Shen Rulλng. Made for [AllGlider](https://www.allglider.com/).
+## 🤖 About AllGlider
+
+[AllGlider](https://www.allglider.com/) is a WoW bot for Windows and Linux that runs beside the game. Some of what it does:
+
+- 🧭 **Pathfinder**: walking routes calculated from the game's own terrain, keeps to the roads on long trips
+- 📜 **Questing**: takes, does and hands in quests on its own
+- ⛏️ **Grinding & gathering**: fights, loots, skins, picks herbs and mines ore in your area
+- 💰 **Vendor trips**: sells and repairs when the bags are full, then returns to the spot
+- 🗺️ **Radar**: live minimap with routes, mobs, nodes and No Go zones
+- 👥 **Party play**: two to five bots as one group, or bots following you
+- 📱 **Remote dashboard** and REST API to watch the bot from any device
+
+The combat part, which rotation to play and when to heal, rest or run, comes from class scripts like the ones in this repository.
+
+➡️ More at [allglider.com](https://www.allglider.com/)
+
+---
+
+<div align="center">
+
+© 2026 **Shen Rulλng** · Made for [AllGlider](https://www.allglider.com/)
+
+</div>
