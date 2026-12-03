@@ -17,7 +17,7 @@
 
 | Class | Version | Style | File |
 | ----- | ------- | ----- | ---- |
-| 🐻 **Druid**   | `v1.2.0` | Caster → Bear → Cat hybrid       | [`druid-v1.2.0.ogc`](classes/druid/2.0-testing/druid-v1.2.0.ogc) |
+| 🐻 **Druid**   | `v1.2.0` | Caster, Bear and Cat hybrid      | [`druid-v1.2.0.ogc`](classes/druid/2.0-testing/druid-v1.2.0.ogc) |
 | 🏹 **Hunter**  | `v2.0.3` | Ranged + melee with pet          | [`hunter-v2.0.3.ogc`](classes/hunter/2.0-testing/hunter-v2.0.3.ogc) |
 | 🔥 **Warlock** | `v1.5.4` | Destruction with pet and shards  | [`warlock-v1.5.4.ogc`](classes/warlock/2.0-testing/warlock-v1.5.4.ogc) |
 
@@ -57,7 +57,7 @@ All scripts grow with the character from level 1: spells that are not learned ye
 ## 🚀 Quick start
 
 1. Download the script for your class from the `stable` branch.
-2. Copy it into the AllGlider `data/classes/` folder and rename it, e.g. `warlock-v1.5.4.ogc` → `warlock.ogc`.
+2. Copy it into the AllGlider `data/classes/` folder and rename it to the class name, e.g. `warlock.ogc`.
 3. Put your spells on any visible action bar and start AllGlider.
 
 ---
@@ -91,12 +91,12 @@ Files are named `<class>-v<MAJOR>.<MINOR>.<PATCH>.ogc`. MAJOR.MINOR is the chara
 
 The combat part, which rotation to play and when to heal, rest or run, comes from class scripts like the ones in this repository.
 
-➡️ More at [allglider.com](https://www.allglider.com/)
+More at [allglider.com](https://www.allglider.com/)
 
 ---
 
 <div align="center">
 
-© 2026 **Shen Rulλng** · Made for [AllGlider](https://www.allglider.com/)
+© 2026 **Shen Rulλng** | Made for [AllGlider](https://www.allglider.com/)
 
 </div>

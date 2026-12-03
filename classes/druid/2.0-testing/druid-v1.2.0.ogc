@@ -25,7 +25,7 @@
 #   Caster   level 1-15 (bearLevel), and as fallback while no form is affordable
 #   Bear     level 16-19 always; from 20 when 2+ attackers
 #   Cat      level 20+ for single targets, chosen out of combat only.
-#            In combat it only goes Cat -> Bear, never Bear -> Cat.
+#            In combat it only goes Cat to Bear, never Bear to Cat.
 #   Leave    emergency below healthCancel (30%) when mana allows, then
 #            heal in caster form and shift back above healthBack (55%).
 #   Travel   level 30+ in the `travelling` block.
@@ -70,7 +70,7 @@
 #          Touch), 0 deaths. The stance bar is still mapped to keys F6-F10,
 #          the engine update with the mouse click fallback is not installed
 #          yet (no new files in the install since 18:20). [VERIFY] after the
-#          update: "Auto-detected action: Druid.BearForm -> ..." should show
+#          update: "Auto-detected action: Druid.BearForm ..." should show
 #          a click instead of "Key F6".
 #
 # Changelog v1.0.4 (character level 10, event log 2026-11-28 22:33-22:39):
@@ -78,7 +78,7 @@
 #          Bear (Maul only) needed 30-40s for a level 11 Befouled Webwood,
 #          caster 20-30s for level 10. From 16 the bear has Enrage, Bash and
 #          Swipe. Combat "back to Bear" and the out-of-combat shift use it.
-# - [CHG]  combatRange 4.5 -> 25 again, caster fights from range until 16
+# - [CHG]  combatRange 4.5 to 25 again, caster fights from range until 16
 #          (v1.0.0 at 4.5 sent the caster into melee, Lunaclaw deaths).
 #          TODO for v1.6.0: combatRange back to 4.5 for the Bear.
 # - [INFO] Emergency CancelForm and the rest phase still leave Bear/Cat if
@@ -124,7 +124,7 @@
 #          55 elite the Go To route had avoided, no class action fired.
 #
 # Changelog v1.0.0 (character level 10, Bear Form):
-# - [CHG]  combatRange 25 -> 4.5 (engine default, "desired fighting range").
+# - [CHG]  combatRange 25 to 4.5 (engine default, "desired fighting range").
 #          From 10 the druid fights in Bear, which is melee only until Faerie
 #          Fire (18). With 25 the bear would stand 25 yd off a casting mob
 #          (Gnarlpine Mystic/Shaman) and do nothing. Wrath/Moonfire keep their
@@ -206,7 +206,7 @@ settings {
     bearLevel      = 16         # Bear as main form from this level, caster before (user choice 2026-11-28)
 
     # AoE & Anti-Detection
-    aoeAdds        = 2          # Total attackers for Swipe / Cat -> Bear
+    aoeAdds        = 2          # Total attackers for Swipe / Cat to Bear
     humanize       = true       # Inject randomized reaction delays in combat
     minDelay       = 100        # Minimum humanizer delay (ms)
     maxDelay       = 250        # Maximum humanizer delay (ms)
@@ -283,7 +283,7 @@ combat {
         Druid.BearForm Wait(10) if Player.Level < 40
         Druid.DireBearForm Wait(10) if Player.Level >= 40
     }
-    # Cat -> Bear when adds join. Never Bear -> Cat in combat (no flip-flop).
+    # Cat to Bear when adds join. Never Bear to Cat in combat (no flip-flop).
     # [VERIFY] shift cost readable via Player.Mana while in Cat
     if Player.Form == Form.Cat and Attackers >= aoeAdds and Target.Health > 30 and not Player.IsCasting {
         Druid.BearForm Wait(20) if Player.Level < 40
@@ -319,7 +319,7 @@ combat {
         Druid.FaerieFire if not Target.HasDebuff("Faerie Fire") and Target.Health > 40 and Player.Energy < 40
         # Tiger's Fury [VERIFY] cost and buff on WoW Forever
         Druid.TigersFury Wait(30) if Target.Health > 50 and Player.Energy >= 60 and Target.Distance <= 5.0
-        # Shifting Power (talent 40): mana -> energy
+        # Shifting Power (talent 40): mana to energy
         Druid.ShiftingPower if Player.Energy < 50
         # Finish low targets with whatever combo points are there
         Druid.FerociousBite if Player.ComboPoints >= 1 and Target.Health < 12 and Target.Distance <= 5.0

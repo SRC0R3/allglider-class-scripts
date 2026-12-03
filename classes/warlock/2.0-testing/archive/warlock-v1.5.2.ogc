@@ -18,8 +18,8 @@
 # - [FIX] Health Funnel much stricter: player HP > 80, pet HP < 20, only one
 #         attacker, target HP > 30. The log showed 5 channels in 60s that
 #         drained the player from 89% to 65% before a 2-mob fight.
-# - [FIX] Rest earlier: restHealth 45 -> 60, restMana 20 -> 30,
-#         restDoneHealth 85 -> 90. The bot chained fights without resting.
+# - [FIX] Rest earlier: restHealth 45 to 60, restMana 20 to 30,
+#         restDoneHealth 85 to 90. The bot chained fights without resting.
 # - [FIX] Combat Life Tap only above 70% HP (was 55%) and with max 1 attacker.
 # - [TWEAK] Drain Life from below 60% HP (was 50%). Needs to be on a bar!
 # - [TWEAK] Healthstone/potion at 35% (was 25%) and rate-limited with

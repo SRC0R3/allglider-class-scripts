@@ -25,7 +25,7 @@
 #   Caster   level 1-9, and as fallback while no form is learned/affordable
 #   Bear     level 10-19 always; from 20 when 2+ attackers
 #   Cat      level 20+ for single targets, chosen out of combat only.
-#            In combat it only goes Cat -> Bear, never Bear -> Cat.
+#            In combat it only goes Cat to Bear, never Bear to Cat.
 #   Leave    emergency below healthCancel (30%) when mana allows, then
 #            heal in caster form and shift back above healthBack (55%).
 #   Travel   level 30+ in the `travelling` block.
@@ -120,7 +120,7 @@ settings {
     healReserve    = 30         # Caster: no Wrath/Moonfire below this mana %, keep it for a heal
 
     # AoE & Anti-Detection
-    aoeAdds        = 2          # Total attackers for Swipe / Cat -> Bear
+    aoeAdds        = 2          # Total attackers for Swipe / Cat to Bear
     humanize       = true       # Inject randomized reaction delays in combat
     minDelay       = 100        # Minimum humanizer delay (ms)
     maxDelay       = 250        # Maximum humanizer delay (ms)
@@ -197,7 +197,7 @@ combat {
         Druid.BearForm Wait(10)
         Druid.DireBearForm Wait(10)
     }
-    # Cat -> Bear when adds join. Never Bear -> Cat in combat (no flip-flop).
+    # Cat to Bear when adds join. Never Bear to Cat in combat (no flip-flop).
     # [VERIFY] shift cost readable via Player.Mana while in Cat
     if Player.Form == Form.Cat and Attackers >= aoeAdds and Target.Health > 30 and not Player.IsCasting {
         Druid.BearForm Wait(20)
@@ -231,7 +231,7 @@ combat {
         Druid.FaerieFire if not Target.HasDebuff("Faerie Fire") and Target.Health > 40 and Player.Energy < 40
         # Tiger's Fury [VERIFY] cost and buff on WoW Forever
         Druid.TigersFury Wait(30) if Target.Health > 50 and Player.Energy >= 60 and Target.Distance <= 5.0
-        # Shifting Power (talent 40): mana -> energy
+        # Shifting Power (talent 40): mana to energy
         Druid.ShiftingPower if Player.Energy < 50
         # Finish low targets with whatever combo points are there
         Druid.FerociousBite if Player.ComboPoints >= 1 and Target.Health < 12 and Target.Distance <= 5.0

@@ -69,7 +69,7 @@
 # 2026-11-26 21:56-22:01):
 # - [FIX] Mend Pet checks `Pet.HasBuff("Mend Pet")` instead of the player.
 # - [FIX] Rest: Eat/Drink only with `Player.FoodCount > 0` /
-#         `Player.WaterCount > 0`. restMana 35 -> 30, restDoneMana 80 -> 75.
+#         `Player.WaterCount > 0`. restMana 35 to 30, restDoneMana 80 to 75.
 # - [FIX] Combat and pull rules wait for `not Player.IsCasting`.
 # - [REMOVED] Kite step `player.WalkBackward(10)` and `kiteMode`.
 # - [REMOVED] Racials of other races.

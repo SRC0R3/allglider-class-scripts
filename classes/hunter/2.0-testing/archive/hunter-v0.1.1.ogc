@@ -30,8 +30,8 @@
 # - [FIX] Mend Pet checks `Pet.HasBuff("Mend Pet")` instead of the player.
 #         The heal sits on the pet, so the old check restarted the channel.
 # - [FIX] Rest: Eat/Drink only with `Player.FoodCount > 0` /
-#         `Player.WaterCount > 0` (warlock v1.5.4 lesson). restMana 35 -> 30,
-#         restDoneMana 80 -> 75.
+#         `Player.WaterCount > 0` (warlock v1.5.4 lesson). restMana 35 to 30,
+#         restDoneMana 80 to 75.
 # - [FIX] Combat and pull rules wait for `not Player.IsCasting`, so instant
 #         shots do not cut Aimed Shot or the Mend Pet channel.
 # - [REMOVED] Kite step `player.WalkBackward(10)` and `kiteMode`. Same risk as
