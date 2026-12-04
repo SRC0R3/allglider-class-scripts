@@ -1,0 +1,178 @@
+class "Warlock"
+
+settings {
+    combatRange    = 28.0
+    restHealth     = 60
+    restMana       = 30
+    restDoneHealth = 90
+    restDoneMana   = 75
+    usesMana       = true
+    potionHealth   = 35
+    aoeAdds        = 2
+    humanize       = true
+    minDelay       = 100
+    maxDelay       = 250
+    stealthMode    = true
+    scanRadius     = 35
+    minShards      = 3
+    pvpDefense     = true
+    dodgeGround    = true
+}
+
+emergency {
+    if dodgeGround and (Player.HasDebuff("Lightning Cloud") or Player.HasDebuff("Rain of Fire") or Player.HasDebuff("Blizzard") or Player.HasDebuff("Consecration")) {
+        player.StrafeRight(8)
+    }
+    if pvpDefense and NearbyHostilePlayers(scanRadius) > 0 {
+        Warlock.ShadowWard if Player.Level >= 32 and not Player.HasBuff("Shadow Ward") and Player.Mana > 25 and not Player.IsCasting
+    }
+    Warlock.WillOfTheForsaken if (Player.HasDebuff("Fear") or Player.HasDebuff("Charm") or Player.HasDebuff("Sleep")) and not Player.IsCasting
+    Warlock.EveryManForHimself if (Player.HasDebuff("Fear") or Player.HasDebuff("Charm") or Player.HasDebuff("Sleep") or Player.HasDebuff("Stun") or Player.HasDebuff("Frost Nova")) and not Player.IsCasting
+    Warlock.EscapeArtist if (Player.HasDebuff("Frost Nova") or Player.HasDebuff("Entangling Roots") or Player.HasDebuff("Hamstring")) and not Player.IsCasting
+    if Player.Level >= 16 and Player.HasSpell("Summon Voidwalker") and Player.Health < 22 and Player.HasPet and not Pet.IsDead and not Player.IsCasting {
+        Pet.Sacrifice if not Player.HasBuff("Sacrifice")
+    }
+    if Player.Level >= 8 and Player.Health < 25 and Adds == 0 and Target.Distance < 20 and not Player.IsCasting and not Player.IsMoving {
+        Warlock.Fear if not Target.HasDebuff("Fear") and Player.Mana > 15
+    }
+    if Player.Level >= 12 {
+        Warlock.HealthFunnel if Player.HasPet and not Pet.IsDead and Pet.Health < 20 and Player.Health > 80 and Attackers <= 1 and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+    }
+    if Player.Level >= 32 {
+        Warlock.ShadowWard if Player.Health < 50 and Player.Mana > 20 and not Player.IsCasting
+    }
+    if Player.Level >= 42 {
+        Warlock.DeathCoil if Player.Health < 35 and Target.Distance < 25 and not Player.IsCasting
+    }
+    Player.HealthPotion Wait(120) if Player.Health < potionHealth and Target.Health > 20 and (Player.InventorySearch("Healthstone") > 0 or Player.InventorySearch("Healing Potion") > 0)
+}
+
+pull {
+    Pet.Attack if Player.HasPet and not Pet.IsDead and not Pet.IsAttacking
+    if Player.Level >= 8 {
+        Warlock.BaneOfAgony if not Target.HasDebuff("Bane of Agony") and Player.Mana > 15 and not Player.IsCasting
+    }
+    if Player.Level >= 6 and Player.Level <= 7 {
+        Warlock.CurseOfWeakness if not Target.HasDebuff("Curse of Weakness") and Player.Mana > 15 and not Player.IsCasting
+    }
+    if Player.Level >= 48 {
+        Warlock.SoulFire if Target.Health == 100 and Player.ItemCount("Soul Shard") >= (minShards + 1) and not Player.IsCasting and not Player.IsMoving
+    }
+    Warlock.ShadowBolt if Player.Level <= 5 and not Player.IsCasting and not Player.IsMoving
+}
+
+combat {
+    if humanize and not Player.IsCasting {
+        Time.Delay(Rand(minDelay, maxDelay))
+    }
+    Pet.Attack if Player.HasPet and not Pet.IsDead and not Pet.IsAttacking and not Player.IsCasting
+    Warlock.AutoAttack if Target.Distance <= 5.0 and not Player.Shooting and not Player.IsCasting
+    Warlock.ArcaneTorrent if Target.IsCasting and Target.Distance <= 8 and not Player.IsCasting
+    if Player.Level >= 32 and Attackers >= aoeAdds and (not stealthMode or NearbyFriendlyPlayers(scanRadius) == 0) {
+        Warlock.ShadowWard if Player.Health < 70 and Player.Mana > 25 and not Player.IsCasting
+    }
+    if Player.Level >= 1 and Player.Level <= 5 {
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Corruption if Player.Level >= 4 and not Target.HasDebuff("Corruption") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 40 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 40 and (Target.HasDebuff("Immolate") or Target.Health <= 35)))
+    }
+    if Player.Level >= 6 and Player.Level <= 7 {
+        Warlock.BloodFury if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.Berserking if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.LifeTap if Player.Mana < 55 and Player.Health > 70 and Attackers <= 1 and not Player.IsCasting
+        Warlock.CurseOfWeakness if not Target.HasDebuff("Curse of Weakness") and Target.Health > 60 and not Player.IsCasting
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Corruption if not Target.HasDebuff("Corruption") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 40 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 40 and ((Target.HasDebuff("Immolate") and Target.HasDebuff("Corruption")) or Target.Health <= 35)))
+    }
+    if Player.Level >= 8 and Player.Level <= 9 {
+        Warlock.BloodFury if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.Berserking if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.LifeTap if Player.Mana < 55 and Player.Health > 70 and Attackers <= 1 and not Player.IsCasting
+        Warlock.BaneOfAgony if not Target.HasDebuff("Bane of Agony") and Target.Health > 40 and not Player.IsCasting
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Corruption if not Target.HasDebuff("Corruption") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 40 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 40 and ((Target.HasDebuff("Immolate") and Target.HasDebuff("Corruption")) or Target.Health <= 35)))
+    }
+    if Player.Level >= 10 and Player.Level <= 19 {
+        Warlock.BloodFury if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.Berserking if Target.Health > 40 and Player.Health > 50 and not Player.IsCasting
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.LifeTap if Player.Mana < 55 and Player.Health > 70 and Attackers <= 1 and not Player.IsCasting
+        Warlock.BaneOfAgony if not Target.HasDebuff("Bane of Agony") and Target.Health > 40 and not Player.IsCasting
+        Warlock.DrainSoul if Target.Health < 20 and Player.ItemCount("Soul Shard") < minShards and not Player.IsCasting and not Player.IsMoving
+        Warlock.DrainLife if Player.Level >= 14 and Player.Health < 60 and Player.Mana > 15 and Target.Health > 20 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 45 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 45 and (Target.HasDebuff("Immolate") or Target.Health <= 35) and (Target.Health >= 20 or Player.ItemCount("Soul Shard") >= minShards)))
+    }
+    if Player.Level >= 20 and Player.Level <= 45 {
+        Warlock.BloodFury if Target.Health > 35 and Player.Health > 50 and not Player.IsCasting
+        Warlock.Berserking if Target.Health > 35 and Player.Health > 50 and not Player.IsCasting
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.LifeTap if Player.Mana < 55 and Player.Health > 70 and Attackers <= 1 and not Player.IsCasting
+        Warlock.Shadowburn if Target.Health < 22 and Player.ItemCount("Soul Shard") >= minShards and not Player.IsCasting
+        Warlock.BaneOfAgony if not Target.HasDebuff("Bane of Agony") and Target.Health > 35 and not Player.IsCasting
+        Warlock.DrainSoul if Target.Health < 20 and Player.ItemCount("Soul Shard") < minShards and not Player.IsCasting and not Player.IsMoving
+        Warlock.DrainLife if Player.Health < 60 and Player.Mana > 15 and Target.Health > 20 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Conflagrate if Player.Level >= 25 and Target.HasDebuff("Immolate") and Target.AuraRemaining("Immolate") < 4 and Target.Health > 15 and not Player.IsCasting
+        Warlock.SiphonLife if Player.Level >= 30 and not Target.HasDebuff("Siphon Life") and Target.Health > 35 and not Player.IsCasting
+        Warlock.Incinerate if Player.Level >= 40 and Target.HasDebuff("Immolate") and Player.Mana > 25 and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 35 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 35 and (Target.HasDebuff("Immolate") or Target.Health <= 30) and (Target.Health >= 20 or Player.ItemCount("Soul Shard") >= minShards)))
+    }
+    if Player.Level >= 46 {
+        Warlock.BloodFury if Target.Health > 35 and Player.Health > 50 and not Player.IsCasting
+        Warlock.Berserking if Target.Health > 35 and Player.Health > 50 and not Player.IsCasting
+        Warlock.RocketBarrage if Target.Health > 20 and not Player.IsCasting
+        Warlock.LifeTap if Player.Mana < 55 and Player.Health > 70 and Attackers <= 1 and not Player.IsCasting
+        Warlock.Shadowburn if Target.Health < 22 and Player.ItemCount("Soul Shard") >= minShards and not Player.IsCasting
+        Warlock.BaneOfAgony if not Target.HasDebuff("Bane of Agony") and Target.Health > 35 and not Player.IsCasting
+        Warlock.DrainSoul if Target.Health < 20 and Player.ItemCount("Soul Shard") < (minShards + 1) and not Player.IsCasting and not Player.IsMoving
+        Warlock.DrainLife if Player.Health < 60 and Player.Mana > 15 and Target.Health > 20 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Immolate if not Target.HasDebuff("Immolate") and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Conflagrate if Target.HasDebuff("Immolate") and Target.Health > 15 and not Player.IsCasting
+        Warlock.Corruption if not Target.HasDebuff("Corruption") and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.SiphonLife if not Target.HasDebuff("Siphon Life") and Target.Health > 35 and not Player.IsCasting
+        Warlock.Incinerate if Target.HasDebuff("Immolate") and Player.Mana > 25 and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.ShadowBolt if Player.Mana > 25 and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+        Warlock.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving and (Player.Mana <= 25 or (Target.Health <= 30 and (Target.Health >= 20 or Player.ItemCount("Soul Shard") >= (minShards + 1))))
+    }
+}
+
+buffs {
+    if not Player.HasPet or Pet.IsDead {
+        if Player.HasSpell("Summon Voidwalker") {
+            Warlock.SummonVoidwalker if Player.ItemCount("Soul Shard") > 0 and Player.Mana > 25 and not Player.IsCasting and not Player.IsMoving
+        }
+        else {
+            Warlock.SummonImp if Player.Mana > 25 and not Player.IsCasting and not Player.IsMoving
+        }
+    }
+    if Player.Level < 20 {
+        Warlock.DemonSkin if not Player.HasBuff("Demon Skin") and Player.Mana > 20 and not Player.IsCasting and not Player.IsMoving
+    }
+    else {
+        Warlock.DemonArmor if not Player.HasBuff("Demon Armor") and Player.Mana > 20 and not Player.IsCasting and not Player.IsMoving
+    }
+    if Player.Level >= 10 {
+        Warlock.CreateHealthstone if Player.ItemCount("Minor Healthstone") == 0 and Player.ItemCount("Lesser Healthstone") == 0 and Player.ItemCount("Healthstone") == 0 and Player.ItemCount("Greater Healthstone") == 0 and Player.ItemCount("Major Healthstone") == 0 and Player.ItemCount("Soul Shard") > 0 and Player.Mana > 30 and not Player.IsCasting and not Player.IsMoving
+    }
+}
+
+rest {
+    if Player.Level >= 6 {
+        Warlock.LifeTap if Player.Mana < 80 and Player.Health > 60 and not Player.HasBuff("Food") and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.IsCasting
+    }
+    Warlock.Cannibalize if Player.Health < 65 and not Player.HasBuff("Food") and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.IsCasting and not Player.IsMoving
+    Player.Eat if Player.FoodCount > 0 and Player.Health < restDoneHealth and not Player.HasBuff("Food") and not Player.HasBuff("Refreshment") and not Player.IsCasting and not Player.IsMoving
+    Player.Drink if Player.WaterCount > 0 and Player.Mana < restDoneMana and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.IsCasting and not Player.IsMoving
+    Player.Sit if not Player.IsSitting and not Player.IsCasting and not Player.IsMoving and not Player.HasBuff("Food") and not Player.HasBuff("Drink")
+}

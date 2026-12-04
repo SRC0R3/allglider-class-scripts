@@ -1,0 +1,94 @@
+class "Mage"
+
+settings {
+    combatRange    = 25.0
+    restHealth     = 60
+    restMana       = 30
+    restDoneHealth = 90
+    restDoneMana   = 75
+    usesMana       = true
+    potionHealth   = 35
+    wandMana       = 15
+    evocMana       = 20
+    gemMana        = 35
+    minWater       = 4
+    minFood        = 4
+    conjMana       = 35
+    useMageArmor   = false
+    aoeMobs        = 2
+    humanize       = true
+    minDelay       = 100
+    maxDelay       = 250
+    stealthMode    = true
+    scanRadius     = 35
+}
+
+emergency {
+    Mage.Counterspell if Target.IsCasting and Target.Distance <= 30 and Target.Health > 10
+    Mage.IceBlock Wait(300) if Player.Health < 15 and Target.Health > 20 and not Player.HasBuff("Ice Block")
+    Player.HealthPotion Wait(120) if Player.Health < potionHealth and Target.Health > 20 and (Player.InventorySearch("Healthstone") > 0 or Player.InventorySearch("Healing Potion") > 0)
+    if not Player.IsCasting {
+        Mage.IceBarrier Wait(30) if Player.Health < 60 and not Player.HasBuff("Ice Barrier") and Player.Mana > 15
+        Mage.ManaShield Wait(15) if Player.Health < 40 and not Player.HasBuff("Mana Shield") and not Player.HasBuff("Ice Barrier") and Player.Mana > 40
+    }
+    Mage.RapidRegeneration Wait(180) if (Player.Health < 50 or Player.Mana < 15) and Target.Health > 20 and not Player.IsCasting and not Player.IsMoving
+    Player.ManaPotion Wait(120) if Player.Mana < gemMana and Target.Health > 25 and (Player.InventorySearch("Mana Agate") > 0 or Player.InventorySearch("Mana Jade") > 0 or Player.InventorySearch("Mana Citrine") > 0 or Player.InventorySearch("Mana Ruby") > 0 or Player.InventorySearch("Mana Potion") > 0)
+}
+
+pull {
+    if not Player.IsCasting and not Player.IsMoving and Player.Mana > wandMana {
+        Mage.Frostbolt if Target.Distance > 8
+        Mage.Fireball if Target.Distance > 8 and not bound("Mage.Frostbolt")
+    }
+}
+
+combat {
+    if humanize and not Player.IsCasting {
+        Time.Delay(Rand(minDelay, maxDelay))
+    }
+    Mage.Berserking Wait(180) if Target.Health > 60 and (Target.IsElite or Attackers >= 2 or Player.Health < 50) and not Player.HasBuff("Berserking") and not Player.IsCasting
+    Mage.Evocation if Player.Mana < evocMana and Player.Health > 60 and Attackers <= 1 and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+    if EnemiesNear(8) >= aoeMobs and (not stealthMode or NearbyFriendlyPlayers(scanRadius) == 0) and Player.Mana > wandMana and not Player.IsCasting {
+        Mage.FrostNova Wait(5) if not Target.HasDebuff(Debuff.Rooted)
+        Mage.ConeOfCold if Target.Distance <= 8
+        Mage.ArcaneExplosion if Player.Mana > 25
+    }
+    if Player.Mana > wandMana and not Player.IsCasting {
+        Mage.IceLance if Target.HasDebuff(Debuff.Rooted) or Player.HasBuff("Fingers of Frost")
+        Mage.ArcaneMissiles if Player.HasBuff("Missile Barrage") and not Player.IsMoving
+        Mage.FrostNova Wait(5) if Target.Distance <= 8 and Target.Health > 15 and not Target.HasDebuff(Debuff.Rooted)
+        Mage.ConeOfCold if Target.Distance <= 8 and not ready("Mage.FrostNova") and not Target.HasDebuff(Debuff.Rooted)
+        Mage.FireBlast if Target.Health < 30 or Target.Distance <= 8 or Player.IsMoving
+        Mage.IceLance if Player.IsMoving
+        Mage.Frostbolt if not Player.IsMoving
+        Mage.Fireball if not Player.IsMoving and not bound("Mage.Frostbolt")
+    }
+    Mage.Shoot if Player.Mana <= wandMana and Target.Distance > 8 and not Player.Shooting and not Player.IsCasting and not Player.IsMoving
+    Mage.AutoAttack if Target.Distance <= 5.0 and not Player.AutoAttacking and not Player.Shooting and not Player.IsCasting
+}
+
+buffs {
+    if not Player.IsCasting and not Player.IsMounted {
+        Mage.MageArmor Wait(30) if useMageArmor and not Player.HasBuff("Mage Armor") and Player.Mana > 20
+        Mage.IceArmor Wait(30) if (not useMageArmor or not bound("Mage.MageArmor")) and not Player.HasBuff("Ice Armor") and Player.Mana > 20
+        Mage.FrostArmor Wait(30) if (not useMageArmor or not bound("Mage.MageArmor")) and not bound("Mage.IceArmor") and not Player.HasBuff("Frost Armor") and Player.Mana > 20
+        Mage.ArcaneIntellect Wait(30) if not Player.HasBuff("Arcane Intellect") and Player.Mana > 25
+        Mage.IceBarrier Wait(30) if not Player.HasBuff("Ice Barrier") and Player.Mana > 50
+    }
+    if not Player.IsCasting and not Player.IsMoving and not Player.IsMounted and Player.Mana > 50 {
+        Mage.ConjureManaRuby Wait(60) if Player.InventorySearch("Mana Ruby") == 0
+        Mage.ConjureManaCitrine Wait(60) if Player.InventorySearch("Mana Citrine") == 0
+        Mage.ConjureManaJade Wait(60) if Player.InventorySearch("Mana Jade") == 0
+        Mage.ConjureManaAgate Wait(60) if Player.InventorySearch("Mana Agate") == 0
+    }
+}
+
+rest {
+    Mage.Evocation if Player.Mana < 40 and not Player.InCombat and not Player.IsCasting and not Player.IsMoving and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment")
+    if not Player.InCombat and not Player.IsCasting and not Player.IsMoving and not Player.HasBuff("Food") and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") {
+        Mage.ConjureWater Wait(3) if Player.ConjuredWaterCount == 0 or (Player.ConjuredWaterCount < minWater and Player.Mana > conjMana)
+        Mage.ConjureFood Wait(3) if Player.ConjuredFoodCount == 0 or (Player.ConjuredFoodCount < minFood and Player.Mana > conjMana)
+    }
+    Player.Eat Wait(20) if (Player.ConjuredFoodCount > 0 or (Player.FoodCount > 0 and not bound("Mage.ConjureFood"))) and (Player.ConjuredFoodCount >= minFood or Player.Mana <= conjMana or not bound("Mage.ConjureFood")) and Player.Health < restDoneHealth and not Player.HasBuff("Food") and not Player.HasBuff("Refreshment") and not Player.InCombat and not Player.IsCasting and not Player.IsMoving
+    Player.Drink Wait(20) if (Player.ConjuredWaterCount > 0 or (Player.WaterCount > 0 and not bound("Mage.ConjureWater"))) and (Player.ConjuredWaterCount >= minWater or Player.Mana <= conjMana or not bound("Mage.ConjureWater")) and Player.Mana < restDoneMana and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.InCombat and not Player.IsCasting and not Player.IsMoving
+}
