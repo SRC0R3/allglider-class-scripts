@@ -1,0 +1,208 @@
+# ==============================================================================
+# Project:      AllGlider Combat Class - Mage (Level 1 - 60)
+# Author:       Shen Rulλng
+# Copyright:    (c) 2026 Shen Rulλng
+# Made for:     AllGlider - https://www.allglider.com/
+# File:         classes/mage/2.0-testing/mage-v0.1.1.ogc
+# Version:      0.1.1 (MAJOR.MINOR = character level 1, PATCH = revision)
+# Language:     OGScript (AllGlider 2.0)
+# Description:  Level-adaptive leveling mage. Frostbolt from range, Ice Lance
+#               on frozen targets and procs, Frost Nova and Cone of Cold when
+#               mobs reach melee, Arcane Explosion on 2+ mobs in melee, Fire
+#               Blast as instant finisher, wand when low on mana. Conjures
+#               its own food and water and rests on them. No kiting steps.
+#               Spec-agnostic: spells that are not learned or not on a bar are
+#               skipped by the engine.
+# Spec:         Frost leveling (Warcraft Tavern), works without talents
+# Race:         Troll (Durotar start)
+#
+# Requirements:
+# - Game client in ENGLISH. Aura names in HasBuff/HasDebuff must match the
+#   client language ("Food", "Drink", "Refreshment", "Frost Armor" ...).
+# - All spells, the wand (Shoot) and potions on any visible bar.
+#
+# Armor logic:
+#   Frost Armor  level 1-29, only while Ice Armor is not learned
+#   Ice Armor    level 30+ (Frost leveling choice, slows attackers)
+#   Mage Armor   level 34+, only with useMageArmor = true (more regen)
+#
+# Trainer spells (wclbox + warcraftforever.games, 2026-12-04), first rank:
+#   1  Fireball, Frost Armor (spellbook, level 1)
+#      Arcane Intellect: wclbox says 1, not in the level 1 spellbook
+#   4  Frostbolt, Conjure Water
+#   6  Fire Blast, Conjure Food                 8  Arcane Missiles, Polymorph
+#  10  Frost Nova                              12  Dampen Magic, Slow Fall
+#  14  Arcane Explosion                        16  Flamestrike (ground, skip)
+#  18  Amplify Magic, Remove Lesser Curse
+#  20  Blink, Evocation, Mana Shield, Fire Ward, Blizzard (ground, skip)
+#  22  Scorch, Frost Ward                      24  Counterspell
+#  26  Cone of Cold                            28  Conjure Mana Agate
+#  30  Ice Armor                               34  Mage Armor
+#  38  Conjure Mana Jade                       40  Frostfire Bolt
+#  48  Conjure Mana Citrine                    56  Arcane Brilliance
+#  58  Conjure Mana Ruby
+#  Talents (sources disagree on the level): Ice Lance 20 or 28, Ice Block 25,
+#  Fingers of Frost 30, Ice Barrier 40 or 46, Arcane Blast 20 or 30.
+# ==============================================================================
+
+class "Mage"
+
+# ------------------------------------------------------------------------------
+# CONFIGURATION & THRESHOLDS
+# ------------------------------------------------------------------------------
+settings {
+    combatRange    = 25.0       # Caster range, Frostbolt reaches 30 yd
+    restHealth     = 60         # Trigger rest phase below this HP %
+    restMana       = 30         # Trigger rest phase below this Mana %
+    restDoneHealth = 90         # Exit rest phase once HP % reaches target
+    restDoneMana   = 75         # Exit rest phase once Mana % reaches target
+    usesMana       = true
+    potionHealth   = 35         # Emergency potion threshold (%)
+
+    # Mana
+    wandMana       = 15         # Below this mana % no more spells, wand / melee only
+    evocMana       = 20         # Evocation in combat below this mana %
+    gemMana        = 35         # Mana gem in combat below this mana % [VERIFY]
+    minWater       = 4          # Conjure water out of combat below this count
+    minFood        = 4          # Conjure food out of combat below this count
+
+    # Armor
+    useMageArmor   = false      # true: Mage Armor (34+) instead of Ice/Frost Armor
+
+    # AoE & Anti-Detection
+    aoeMobs        = 2          # Mobs within 8 yd for Arcane Explosion / Cone of Cold
+    humanize       = true       # Inject randomized reaction delays in combat
+    minDelay       = 100        # Minimum humanizer delay (ms)
+    maxDelay       = 250        # Maximum humanizer delay (ms)
+    stealthMode    = true       # Suppress AoE when friendly players are near
+    scanRadius     = 35         # Detection radius (yards) for friendly players
+}
+
+# ------------------------------------------------------------------------------
+# EMERGENCY & SURVIVAL OVERRIDES (Highest Priority)
+# ------------------------------------------------------------------------------
+emergency {
+    # Interrupt casting mobs (level 24, CD 30)
+    Mage.Counterspell if Target.IsCasting and Target.Distance <= 30 and Target.Health > 10
+
+    # Ice Block (talent 25): last resort. Not in the catalog [VERIFY name]
+    Mage.IceBlock Wait(300) if Player.Health < 15 and Target.Health > 20 and not Player.HasBuff("Ice Block")
+
+    # Rate-limited, the potion stays in the bags while on cooldown
+    Player.HealthPotion Wait(120) if Player.Health < potionHealth and Target.Health > 20 and (Player.InventorySearch("Healthstone") > 0 or Player.InventorySearch("Healing Potion") > 0)
+
+    if not Player.IsCasting {
+        # Ice Barrier (talent 40), CD 30. Buff name [VERIFY]
+        Mage.IceBarrier Wait(30) if Player.Health < 60 and not Player.HasBuff("Ice Barrier") and Player.Mana > 15
+        # Mana Shield (20) costs mana per hit, only while mana is plenty
+        Mage.ManaShield Wait(15) if Player.Health < 40 and not Player.HasBuff("Mana Shield") and not Player.HasBuff("Ice Barrier") and Player.Mana > 40
+    }
+
+    # Mana gem in combat. The catalog has no "use gem" action, this tries the
+    # mana potion action while a gem or a potion is in the bags [VERIFY]
+    Player.ManaPotion Wait(120) if Player.Mana < gemMana and Target.Health > 25 and (Player.InventorySearch("Mana Agate") > 0 or Player.InventorySearch("Mana Jade") > 0 or Player.InventorySearch("Mana Citrine") > 0 or Player.InventorySearch("Mana Ruby") > 0 or Player.InventorySearch("Mana Potion") > 0)
+}
+
+# ------------------------------------------------------------------------------
+# PULL & OPENER LOGIC
+# ------------------------------------------------------------------------------
+pull {
+    # Exclusive by Frostbolt: Fireball only on level 1-3
+    if not Player.IsCasting and not Player.IsMoving and Player.Mana > wandMana {
+        Mage.Frostbolt if Target.Distance > 8
+        Mage.Fireball if Target.Distance > 8 and not Player.HasSpell("Frostbolt")
+    }
+}
+
+# ------------------------------------------------------------------------------
+# MAIN COMBAT ROTATION
+# ------------------------------------------------------------------------------
+combat {
+    # Humanizer delay (restricted to combat/emergency by OGScript engine)
+    if humanize and not Player.IsCasting {
+        Time.Delay(Rand(minDelay, maxDelay))
+    }
+
+    # Berserking: Troll racial, 3 min CD. Not in the catalog [VERIFY name],
+    # buff name assumed "Berserking" [VERIFY]
+    Mage.Berserking Wait(180) if Target.Health > 60 and (Target.IsElite or Attackers >= 2 or Player.Health < 50) and not Player.HasBuff("Berserking") and not Player.IsCasting
+
+    # --- MANA ---
+    # Evocation (20): 8s channel, only when the mob is not beating on us
+    Mage.Evocation if Player.Mana < evocMana and Player.Health > 60 and Attackers <= 1 and Target.Health > 30 and not Player.IsCasting and not Player.IsMoving
+
+    # --- AOE (2+ mobs in melee, no other players around) ---
+    if EnemiesNear(8) >= aoeMobs and (not stealthMode or NearbyFriendlyPlayers(scanRadius) == 0) and Player.Mana > wandMana and not Player.IsCasting {
+        Mage.FrostNova Wait(5) if not Target.HasDebuff(Debuff.Rooted)
+        Mage.ConeOfCold if Target.Distance <= 8
+        Mage.ArcaneExplosion if Player.Mana > 25
+    }
+
+    # --- SINGLE TARGET ---
+    if Player.Mana > wandMana and not Player.IsCasting {
+        # Shatter: Ice Lance on a frozen target or Fingers of Frost (8s CD on
+        # WoW Forever). Proc name [VERIFY]
+        Mage.IceLance if Target.HasDebuff(Debuff.Rooted) or Player.HasBuff("Fingers of Frost")
+        # Free Arcane Missiles on Missile Barrage. Proc name [VERIFY]
+        Mage.ArcaneMissiles if Player.HasBuff("Missile Barrage") and not Player.IsMoving
+        # Mob in melee: freeze it (no step back, user choice), then Shatter
+        Mage.FrostNova Wait(5) if Target.Distance <= 8 and Target.Health > 15 and not Target.HasDebuff(Debuff.Rooted)
+        Mage.ConeOfCold if Target.Distance <= 8 and not ready("Mage.FrostNova") and not Target.HasDebuff(Debuff.Rooted)
+        # Instant finisher, or while the mob stands next to us / we move
+        Mage.FireBlast if Target.Health < 30 or Target.Distance <= 8 or Player.IsMoving
+        Mage.IceLance if Player.IsMoving
+        Mage.Frostbolt if not Player.IsMoving
+        Mage.Fireball if not Player.IsMoving and not Player.HasSpell("Frostbolt")
+    }
+
+    # --- LOW MANA: wand from range, melee when the mob is on us ---
+    Mage.Shoot if Player.Mana <= wandMana and Target.Distance > 8 and not Player.Shooting and not Player.IsCasting and not Player.IsMoving
+    Mage.AutoAttack if Player.Mana <= wandMana and Target.Distance <= 5.0 and not Player.AutoAttacking and not Player.IsCasting
+}
+
+# ------------------------------------------------------------------------------
+# OUT-OF-COMBAT BUFFS & CONJURING
+# ------------------------------------------------------------------------------
+buffs {
+    # Buff names assumed identical to the spell names [VERIFY tooltip].
+    # Wait() stops a recast loop if a name does not match.
+    if not Player.IsCasting and not Player.IsMounted {
+        Mage.MageArmor Wait(30) if useMageArmor and not Player.HasBuff("Mage Armor") and Player.Mana > 20
+        Mage.IceArmor Wait(30) if (not useMageArmor or not Player.HasSpell("Mage Armor")) and not Player.HasBuff("Ice Armor") and Player.Mana > 20
+        Mage.FrostArmor Wait(30) if (not useMageArmor or not Player.HasSpell("Mage Armor")) and not Player.HasSpell("Ice Armor") and not Player.HasBuff("Frost Armor") and Player.Mana > 20
+        Mage.ArcaneIntellect Wait(30) if not Player.HasBuff("Arcane Intellect") and Player.Mana > 25
+        # Ice Barrier (talent 40) before the next pull
+        Mage.IceBarrier Wait(30) if not Player.HasBuff("Ice Barrier") and Player.Mana > 50
+    }
+
+    # Keep a stock of food, water and one mana gem while mana is high
+    if not Player.IsCasting and not Player.IsMoving and not Player.IsMounted and Player.Mana > 50 {
+        Mage.ConjureWater Wait(5) if Player.ConjuredWaterCount < minWater
+        Mage.ConjureFood Wait(5) if Player.ConjuredFoodCount < minFood
+        Mage.ConjureManaRuby Wait(60) if Player.InventorySearch("Mana Ruby") == 0
+        Mage.ConjureManaCitrine Wait(60) if Player.InventorySearch("Mana Citrine") == 0
+        Mage.ConjureManaJade Wait(60) if Player.InventorySearch("Mana Jade") == 0
+        Mage.ConjureManaAgate Wait(60) if Player.InventorySearch("Mana Agate") == 0
+    }
+}
+
+# ------------------------------------------------------------------------------
+# REST & RECOVERY LOGIC
+# ------------------------------------------------------------------------------
+rest {
+    # Note: Time.Delay is forbidden here by OGScript validator.
+    # Evocation (20) first: cuts the drinking time, 8 min CD
+    Mage.Evocation if Player.Mana < 40 and not Player.InCombat and not Player.IsCasting and not Player.IsMoving and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment")
+
+    # Nothing to eat or drink: conjure one stack first
+    if not Player.InCombat and not Player.IsCasting and not Player.IsMoving and not Player.HasBuff("Food") and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") {
+        Mage.ConjureWater Wait(5) if Player.ConjuredWaterCount == 0 and Player.Mana > 10
+        Mage.ConjureFood Wait(5) if Player.ConjuredFoodCount == 0 and Player.Mana > 10
+    }
+
+    # Conjured only once the conjure spell is learned, bought supplies before.
+    # Wait(20): the druid log showed Drink every 1.5s on an empty button.
+    # [VERIFY] which item Player.Eat / Player.Drink picks
+    Player.Eat Wait(20) if (Player.ConjuredFoodCount > 0 or (Player.FoodCount > 0 and not Player.HasSpell("Conjure Food"))) and Player.Health < restDoneHealth and not Player.HasBuff("Food") and not Player.HasBuff("Refreshment") and not Player.InCombat and not Player.IsCasting and not Player.IsMoving
+    Player.Drink Wait(20) if (Player.ConjuredWaterCount > 0 or (Player.WaterCount > 0 and not Player.HasSpell("Conjure Water"))) and Player.Mana < restDoneMana and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.InCombat and not Player.IsCasting and not Player.IsMoving
+}

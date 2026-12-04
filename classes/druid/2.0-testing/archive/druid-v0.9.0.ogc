@@ -44,59 +44,6 @@
 #      Pounce                                   40  Dire Bear Form, Innervate
 #  44  Barkskin                                50  Gift of the Wild
 #  Talents: Feral Charge 20, Lacerate 25, Primal Bite 40, Shifting Power 40.
-#
-# Status: Level 8-9 caster tested (Event.log 2026-11-28 18:20-19:22, quest
-#         mode + combat assist): form logic clean (Bear/Cat rules skipped as
-#         not learned), Mark of the Wild / Thorns / Elune's Light without
-#         recast loops in the English client. 4 deaths: 2 engine (ClearPath
-#         vs. level 10 mob, AggroEscape with 3 mobs), 1 engine (mob 16-18 yd
-#         above, no target, no emergency for 36s), 1 out of mana (no water).
-#
-# Changelog v0.9.0 (character level 9, from event log 2026-11-28):
-# - [FIX]  Moonfire spammed every 0.2-0.3s for 17s (combat assist, target
-#          fought by someone else, debuff never showed up). Combat rule now
-#          has Wait(4).
-# - [FIX]  Player.Drink pressed every 1.5s on an empty water button (bags
-#          were empty, WaterCount still > 0). Eat/Drink now Wait(20) and
-#          `not Player.InCombat`, rest phases only.
-# - [FIX]  Combat heals earlier: Rejuvenation < 70% (was 65), Regrowth < 55%
-#          (was 45), Healing Touch < 50% (was 40). Death at 18:28 dropped from
-#          above 65% to 21% without a heal.
-# - [NEW]  `healReserve` (30% mana): Wrath and Moonfire stop below it so one
-#          heal is always affordable; melee auto attack goes on. Death at 18:36
-#          had no mana left for Healing Touch at 12% HP.
-#
-# Changelog v0.8.0 (character level 8, first real version):
-# - [NEW]  Full 1-60 rewrite on the Warlock/Hunter template. Replaces the
-#          untested draft v1.0.0 (now in archive/, version number was not
-#          level based).
-# - [NEW]  Form handling via `Player.Form` / `Form.*` and `Druid.CancelForm`.
-#          Caster rules only run in `Form.None`, Bear/Cat rules only in their
-#          form, so nothing is pressed in the wrong form.
-# - [NEW]  Bear rotation: Demoralizing Roar, Lacerate (5 stacks), Primal Bite,
-#          Swipe on 2+, Maul, Enrage for rage, Bash on casting targets,
-#          Frenzied Regeneration and Barkskin in emergency.
-# - [NEW]  Cat rotation: Rip at 5 CP, Ferocious Bite at 4+ CP and 70 energy,
-#          Rake, Claw, Shifting Power below 50 energy, Tiger's Fury.
-# - [NEW]  Elune's Light (Night Elf racial) like in the hunter script.
-# - [NEW]  Travel Form while travelling (level 30+), cancelled at travel end.
-# - [FIX]  Rest: Eat/Drink with FoodCount/WaterCount and Food/Drink/
-#          Refreshment guards, form is cancelled first (no eating in form).
-# - [FIX]  Healing Touch only when not moving (old log: stuck "waiting for 0
-#          movement speed"), heals guarded with `not Player.IsCasting`.
-# - [FIX]  Health potion with Wait(120) and inventory check.
-# - [VERIFY] Thorns: old log said "Thorns gave no buff - a stronger one is up".
-#          Check the buff tooltip name in the English client.
-# - [VERIFY] `Player.Mana` while in Bear/Cat: does it still read mana, or
-#          rage/energy? All "leave form" rules depend on it.
-# - [VERIFY] `Player.Rage` scale: points 0-100 assumed.
-# - [VERIFY] combatRange: 25 fits the caster levels. From 10 the bear has no
-#          ranged pull until Faerie Fire (18). Check in the log whether the
-#          bot walks into melee by itself; else v1.0.0 sets a melee range.
-# - [SKIP] Hurricane (ground target), Prowl/Pounce/Ravage (Prowl slows the
-#          walk to the mob, untested), Shred (needs to be behind the target,
-#          rarely true solo), Entangling Roots/Hibernate (no kiting),
-#          Growl/Challenging Roar/Cower (dungeon only, no mode yet).
 # ==============================================================================
 
 class "Druid"

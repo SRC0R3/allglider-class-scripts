@@ -7,16 +7,6 @@
 # Language:     OGScript
 # Description:  Level-adaptive rotation with pet management, shard economy,
 #               anti-gank defense, and cast-interruption protection.
-#
-# Changelog / Recent Fixes:
-# - [FIX] Added `not Player.IsCasting` guards to `rest` block (Cannibalize, Eat,
-#         Drink) to prevent aborting active 10s demon summons.
-# - [FIX] Removed invalid `Time.Delay` from `rest` block (allowed in combat/
-#         emergency only per OGScript validator).
-# - [TWEAK] Lowered Voidwalker/Imp summon mana threshold from 40% to 25% so
-#           pet recovery triggers faster between pulls.
-# - [VERIFY] Pet summon spells must sit directly on a visible action bar
-#            (avoid collapsed flyout menus).
 # ==============================================================================
 
 class "Warlock"

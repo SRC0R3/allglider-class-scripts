@@ -8,27 +8,6 @@
 # Language:     OGScript (AllGlider 2.0)
 # Description:  Level-adaptive rotation with pet management, shard economy,
 #               anti-gank defense, and cast-interruption protection.
-#
-# Changelog v1.3.1:
-# - [FIX] AoE block now uses `Attackers` instead of `Adds`. `Adds` excludes the
-#         current target, so `Adds >= 2` only triggered at 3 mobs.
-# - [FIX] Panic Fear uses `Adds == 0` (single mob) instead of `Adds == 1`.
-# - [FIX] Life Tap and Cannibalize in `rest` no longer cancel active
-#         Food/Drink buffs.
-# - [FIX] Added Shadow Bolt fallback opener at the bottom of `pull` so low
-#         level characters (1-5) always have a pull action.
-# - [CLEANUP] Removed redundant `Target.Health <= 30` check in Bracket 6 wand
-#             condition (no behavior change).
-#
-# Previous Changelog:
-# - [FIX] Added `not Player.IsCasting` guards to `rest` block (Cannibalize, Eat,
-#         Drink) to prevent aborting active 10s demon summons.
-# - [FIX] Removed invalid `Time.Delay` from `rest` block (allowed in combat/
-#         emergency only per OGScript validator).
-# - [TWEAK] Lowered Voidwalker/Imp summon mana threshold from 40% to 25% so
-#           pet recovery triggers faster between pulls.
-# - [VERIFY] Pet summon spells must sit directly on a visible action bar
-#            (avoid collapsed flyout menus).
 # ==============================================================================
 
 class "Warlock"

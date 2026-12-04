@@ -21,40 +21,6 @@
 # - The client appends a `#@trained {...}` line (learned playstyle) to the
 #   live `data/classes/hunter.ogc`. Keep that last line when copying a new
 #   version over it.
-#
-# Status: UNTESTED. No fight in the log yet. Values marked [VERIFY] come from
-#         guides or the action catalog and must be checked in-game.
-#
-# Changelog v0.1.1 (review against docs, warlock log lessons, Event.log
-# 2026-11-26 21:56-22:01):
-# - [FIX] Mend Pet checks `Pet.HasBuff("Mend Pet")` instead of the player.
-#         The heal sits on the pet, so the old check restarted the channel.
-# - [FIX] Rest: Eat/Drink only with `Player.FoodCount > 0` /
-#         `Player.WaterCount > 0` (warlock v1.5.4 lesson). restMana 35 to 30,
-#         restDoneMana 80 to 75.
-# - [FIX] Combat and pull rules wait for `not Player.IsCasting`, so instant
-#         shots do not cut Aimed Shot or the Mend Pet channel.
-# - [REMOVED] Kite step `player.WalkBackward(10)` and `kiteMode`. Same risk as
-#             the warlock `StrafeRight` step that got stuck for 15s.
-# - [REMOVED] Racials of other races (Will to Survive, Will of the Forsaken,
-#             Blood Fury, Berserking). Character is a Night Elf.
-# - [CHANGE] Level gates that only asked "is the spell learned yet" removed.
-#            The engine skips unlearned spells, and WoW Forever trainer levels
-#            are not confirmed. Kept: Serpent Sting only up to level 9.
-# - [CHANGE] Aspect choice via `Player.HasSpell("Aspect of the Hawk")`
-#            instead of a level check.
-# - [CHANGE] Melee branch: Auto Attack / Raptor Strike from <= 5 yd also in
-#            `pull`.
-# - [VERIFY] `Hunter.AutoShot if not Player.Shooting`: if the client does not
-#            report `Shooting`, the bot presses the Auto Shot toggle again.
-#            Check the first fight log for Auto Shot spam.
-# - [VERIFY] Elune's Light (Night Elf, slot 9, CD 180s) left out until its
-#            WoW Forever effect is known. Shadowmeld not used.
-# - [OPEN] Dungeon mode (no Multi-Shot on CC, pet Growl off) not built yet.
-#
-# Changelog v0.1.0:
-# - [NEW] Initial level-adaptive draft, built from the WoW Forever guides
-#         (Maxroll, Fextralife) and the AllGlider 2.0 action catalog.
 # ==============================================================================
 
 class "Hunter"

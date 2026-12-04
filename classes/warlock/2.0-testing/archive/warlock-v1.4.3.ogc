@@ -11,51 +11,6 @@
 #
 # Requirements:
 # - `Pet.Sacrifice` needs a binding to the Voidwalker's Sacrifice pet bar button.
-#
-# Changelog v1.4.3 (character level 14):
-# - [VERSION] Switched to level-based versioning. Level 14 = v1.4.x.
-# - [VERIFY] Level 14 trainer spells: Corruption (Rank 2) is used automatically,
-#            Drain Life is already enabled from level 14 in Bracket 4.
-# - [SKIP] Curse of Recklessness not added. Only one own curse per target, and
-#          Bane of Agony is the better leveling curse.
-# - [VERIFY] Server spell name "Bane of Agony" confirmed via trainer.
-#
-# Changelog v1.3.3:
-# - [CHANGE] Pet logic: Imp only until Summon Voidwalker is learned, then
-#            Voidwalker only (no Imp fallback when out of Soul Shards).
-# - [FIX] `Pet.Sacrifice` now requires Summon Voidwalker to be learned, so it
-#         can never press an Imp pet bar button.
-#
-# Changelog v1.3.2 (based on developer feedback):
-# - [FIX] `Warlock.Sacrifice` renamed to `Pet.Sacrifice`. With the class prefix
-#         the engine checks the player's spellbook and skips the pet spell.
-# - [FIX] Shadow Bolt pull fallback limited to level 1-5. `pull` runs more than
-#         one rule, so the unconditional fallback also fired after the curse.
-# - [FIX] Rest rules now also respect the `Refreshment` buff. Food/Drink alone
-#         stop protecting once their threshold is reached.
-# - [REMOVED] Rain of Fire and Shadowfury. OGScript cannot place
-#             ground-targeted spells.
-#
-# Changelog v1.3.1:
-# - [FIX] AoE block now uses `Attackers` instead of `Adds`. `Adds` excludes the
-#         current target, so `Adds >= 2` only triggered at 3 mobs.
-# - [FIX] Panic Fear uses `Adds == 0` (single mob) instead of `Adds == 1`.
-# - [FIX] Life Tap and Cannibalize in `rest` no longer cancel active
-#         Food/Drink buffs.
-# - [FIX] Added Shadow Bolt fallback opener at the bottom of `pull` so low
-#         level characters (1-5) always have a pull action.
-# - [CLEANUP] Removed redundant `Target.Health <= 30` check in Bracket 6 wand
-#             condition (no behavior change).
-#
-# Previous Changelog:
-# - [FIX] Added `not Player.IsCasting` guards to `rest` block (Cannibalize, Eat,
-#         Drink) to prevent aborting active 10s demon summons.
-# - [FIX] Removed invalid `Time.Delay` from `rest` block (allowed in combat/
-#         emergency only per OGScript validator).
-# - [TWEAK] Lowered Voidwalker/Imp summon mana threshold from 40% to 25% so
-#           pet recovery triggers faster between pulls.
-# - [VERIFY] Pet summon spells must sit directly on a visible action bar
-#            (avoid collapsed flyout menus).
 # ==============================================================================
 
 class "Warlock"

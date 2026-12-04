@@ -7,7 +7,7 @@
 ![AllGlider](https://img.shields.io/badge/AllGlider-2.0-2b6cb0?style=for-the-badge)
 ![OGScript](https://img.shields.io/badge/OGScript-.ogc-6b46c1?style=for-the-badge)
 ![WoW Forever](https://img.shields.io/badge/WoW%20Forever-1.60.1-c05621?style=for-the-badge)
-![Classes](https://img.shields.io/badge/classes-3-2f855a?style=for-the-badge)
+![Classes](https://img.shields.io/badge/classes-4-2f855a?style=for-the-badge)
 
 </div>
 
@@ -19,6 +19,7 @@
 | ----- | ------- | ----- | ---- |
 | 🐻 **Druid**   | `v1.2.0` | Caster, Bear and Cat hybrid      | [`druid-v1.2.0.ogc`](classes/druid/2.0-testing/druid-v1.2.0.ogc) |
 | 🏹 **Hunter**  | `v2.0.3` | Ranged + melee with pet          | [`hunter-v2.0.3.ogc`](classes/hunter/2.0-testing/hunter-v2.0.3.ogc) |
+| 🧊 **Mage**    | `v0.2.0` | Frost caster, conjures food and water | [`mage-v0.2.0.ogc`](classes/mage/2.0-testing/mage-v0.2.0.ogc) |
 | 🔥 **Warlock** | `v1.5.4` | Destruction with pet and shards  | [`warlock-v1.5.4.ogc`](classes/warlock/2.0-testing/warlock-v1.5.4.ogc) |
 
 All scripts grow with the character from level 1: spells that are not learned yet are skipped, new ranks are picked up from the action bar.
@@ -38,6 +39,12 @@ All scripts grow with the character from level 1: spells that are not learned ye
 - **Kiting**: sends the pet first, steps back out of melee while the pet holds the mob
 - **Pet care**: Mend Pet in combat and as an emergency, Call / Revive Pet when needed
 - **Disengage** when the mob turns on the hunter, Multi-Shot on adds
+
+### 🧊 Mage
+- **Frost leveling rotation**: Frostbolt, Ice Lance on frozen targets, Frost Nova and Cone of Cold when mobs reach melee
+- **Own supplies**: conjures food, water and mana gems, rests on them
+- **Mana care**: wand at low mana, Evocation and the Troll racial Rapid Regeneration
+- 🧪 Early testing (level 2), new versions follow while leveling
 
 ### 🔥 Warlock
 - **Destruction leveling rotation** that scales with the character level

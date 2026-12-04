@@ -32,57 +32,6 @@
 #  46  Aspect of the Wild
 #  Talents (rank 2+ at the trainer): Counterattack, Trueshot Aura,
 #  Summon Hawk, Sniper Shot. Kill Command is NOT at the trainer.
-#
-# Status: Level 1-4 combat tested (combat assist, Event.log 2026-11-26
-#         22:27-22:55): Raptor Strike every ~6.5s, no spam, no deaths.
-#         Pull, rest, buffs and everything from level 4 on still untested.
-#
-# Changelog v0.3.0 (character level 3, full trainer list):
-# - [NEW] Trueshot Aura (talent) kept up in `buffs`.
-# - [NEW] Viper Sting on targets that have mana while own mana < 70%.
-#         Serpent Sting waits while Viper Sting is on the target (one sting
-#         per hunter). [VERIFY] `Target.ManaReal` is 0 on non-caster mobs.
-# - [NEW] Sniper Shot (talent) after Aimed Shot. [VERIFY] cast time/cooldown.
-# - [NEW] Counterattack (talent) in melee, like Mongoose Bite only usable
-#         after a parry/dodge.
-# - [NEW] Aspect of the Cheetah while travelling (`useCheetah`, default OFF:
-#         Cheetah dazes when hit). Switches back to Hawk at travel end and in
-#         combat. [VERIFY] untested `travelling` block.
-# - [CHANGE] Wing Clip only when the target attacks the player
-#            (`Target.TargetingMe`), saves mana while the pet tanks.
-# - [CHANGE] Aspect of the Hawk/Monkey in `buffs` is not cast over an active
-#            Aspect of the Cheetah (would ping-pong while travelling).
-# - [VERIFY] Kill Command is not offered by the trainer. Rule kept, the
-#            engine skips it if it does not exist.
-# - [SKIP] Volley (ground target), traps (vanilla: out of combat only,
-#          [VERIFY] on WoW Forever), Disengage, Distracting Shot, Scorpid
-#          Sting, Scare Beast, Aspect of the Beast/Pack/Wild, tracking,
-#          Flare, Eagle Eye, Eyes of the Beast, Beast Lore.
-#
-# Changelog v0.1.2:
-# - [NEW] Elune's Light (Night Elf racial, +10% crit for 15s, 3 min CD) on
-#         elites, 2+ attackers or below 50% player HP, while the target still
-#         has more than 60% HP. Tooltip confirmed in-game.
-# - [CLEANUP] Removed the `#@trained` copy note from Requirements.
-#
-# Changelog v0.1.1 (review against docs, warlock log lessons, Event.log
-# 2026-11-26 21:56-22:01):
-# - [FIX] Mend Pet checks `Pet.HasBuff("Mend Pet")` instead of the player.
-# - [FIX] Rest: Eat/Drink only with `Player.FoodCount > 0` /
-#         `Player.WaterCount > 0`. restMana 35 to 30, restDoneMana 80 to 75.
-# - [FIX] Combat and pull rules wait for `not Player.IsCasting`.
-# - [REMOVED] Kite step `player.WalkBackward(10)` and `kiteMode`.
-# - [REMOVED] Racials of other races.
-# - [CHANGE] Level gates that only asked "is the spell learned yet" removed.
-#            Kept: Serpent Sting only up to level 9.
-# - [CHANGE] Aspect choice via `Player.HasSpell("Aspect of the Hawk")`.
-# - [CHANGE] Melee branch: Auto Attack / Raptor Strike from <= 5 yd also in
-#            `pull`.
-# - [OPEN] Dungeon mode (no Multi-Shot on CC, pet Growl off) not built yet.
-#
-# Changelog v0.1.0:
-# - [NEW] Initial level-adaptive draft, built from the WoW Forever guides
-#         (Maxroll, Fextralife) and the AllGlider 2.0 action catalog.
 # ==============================================================================
 
 class "Hunter"

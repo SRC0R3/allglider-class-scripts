@@ -13,14 +13,6 @@
 # Requirements:
 # - Ranged weapon + ammo in the quiver. The script cannot see ammo count.
 # - From level 10: tamed pet. Call Pet, Revive Pet and Mend Pet on a bar.
-#
-# Status: UNTESTED draft prepared before the character exists.
-#         Values marked [VERIFY] come from guides or the action catalog and
-#         must be checked in-game.
-#
-# Changelog v0.1.0:
-# - [NEW] Initial level-adaptive draft, built from the WoW Forever guides
-#         (Maxroll, Fextralife) and the AllGlider 2.0 action catalog.
 # ==============================================================================
 
 class "Hunter"
