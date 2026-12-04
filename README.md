@@ -17,10 +17,10 @@
 
 | Class | Version | Style | File |
 | ----- | ------- | ----- | ---- |
-| 🐻 **Druid**   | `v1.2.0` | Caster, Bear and Cat hybrid      | [`druid-v1.2.0.ogc`](classes/druid/2.0-testing/druid-v1.2.0.ogc) |
-| 🏹 **Hunter**  | `v2.0.3` | Ranged + melee with pet          | [`hunter-v2.0.3.ogc`](classes/hunter/2.0-testing/hunter-v2.0.3.ogc) |
-| 🧊 **Mage**    | `v0.8.0` | Frost caster, conjures food and water | [`mage-v0.8.0.ogc`](classes/mage/2.0-testing/mage-v0.8.0.ogc) |
-| 🔥 **Warlock** | `v1.5.4` | Destruction with pet and shards  | [`warlock-v1.5.4.ogc`](classes/warlock/2.0-testing/warlock-v1.5.4.ogc) |
+| 🐻 **Druid**   | `v1.2.1` | Caster, Bear and Cat hybrid      | [`druid-v1.2.1.ogc`](classes/druid/2.0-testing/druid-v1.2.1.ogc) |
+| 🏹 **Hunter**  | `v2.0.4` | Ranged + melee with pet          | [`hunter-v2.0.4.ogc`](classes/hunter/2.0-testing/hunter-v2.0.4.ogc) |
+| 🧊 **Mage**    | `v0.8.1` | Frost caster, conjures food and water | [`mage-v0.8.1.ogc`](classes/mage/2.0-testing/mage-v0.8.1.ogc) |
+| 🔥 **Warlock** | `v1.5.5` | Destruction with pet and shards  | [`warlock-v1.5.5.ogc`](classes/warlock/2.0-testing/warlock-v1.5.5.ogc) |
 
 All scripts grow with the character from level 1: spells that are not learned yet are skipped, new ranks are picked up from the action bar.
 
