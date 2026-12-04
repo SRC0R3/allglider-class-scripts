@@ -44,7 +44,7 @@ All scripts grow with the character from level 1: spells that are not learned ye
 - **Frost leveling rotation**: Frostbolt, Ice Lance on frozen targets, Frost Nova and Cone of Cold when mobs reach melee
 - **Own supplies**: conjures food, water and mana gems, rests on them
 - **Mana care**: wand at low mana, Evocation and the Troll racial Rapid Regeneration
-- 🧪 Early testing (level 8), new versions follow while leveling
+- 🧪 Early testing (level 10). Test build `mage-v1.0.2-testing.ogc`: Polymorph on a second attacker
 
 ### 🔥 Warlock
 - **Destruction leveling rotation** that scales with the character level

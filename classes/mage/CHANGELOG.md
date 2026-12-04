@@ -2,6 +2,12 @@
 
 Newest version first. The scripts contain code only, all changes are listed here.
 
+## v1.0.2 (level 10)
+
+- [NEW] Polymorph on adds (test, `usePoly`, `polyHealth`): with a second attacker the mage tabs (`Target.Next`) to the mob at full health, casts Polymorph and tabs back. No damage, wand or melee on a polymorphed target, Frost Nova only without adds.
+- [FIX] v1.0.0: tabbed in circles when the sheep was the only mob, now only with `Attackers >= 1` (v1.0.1).
+- [FIX] v1.0.1: Frost Nova went off next to the sheep (it does not attack, so `Adds == 0`), now also needs `EnemiesNear(8) <= 1`. Target switch for Polymorph only above 40% health.
+
 ## v0.8.2
 
 - [CHG] Script contains code only: header and comments removed. Description, requirements, trainer list and settings are in the class notes. No rule changes.
