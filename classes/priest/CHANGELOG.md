@@ -2,6 +2,11 @@
 
 Newest version first. The scripts contain code only, all changes are listed here.
 
+## v0.8.0 (level 8)
+
+- [CHG] Level up to 8. New trainer spells: Renew (already in the script) and Fade (not used solo).
+- [NEW] Rest: Lesser Heal below `restHealHealth` (70%) when mana is above `restHealMana` (40%), so the priest heals up instead of only waiting. While Renew is on a bar, Lesser Heal only below 50%. Never while eating or drinking.
+
 ## v0.6.0 (level 6)
 
 - [CHG] Level up to 6. New trainer spells since 2: Shadow Word: Pain (4), Lesser Heal rank 2 (4), Power Word: Shield and Smite rank 2 (6). All already in the script. Rules unchanged.
