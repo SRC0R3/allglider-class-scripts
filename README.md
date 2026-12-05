@@ -7,7 +7,7 @@
 ![AllGlider](https://img.shields.io/badge/AllGlider-2.0-2b6cb0?style=for-the-badge)
 ![OGScript](https://img.shields.io/badge/OGScript-.ogc-6b46c1?style=for-the-badge)
 ![WoW Forever](https://img.shields.io/badge/WoW%20Forever-1.60.1-c05621?style=for-the-badge)
-![Classes](https://img.shields.io/badge/classes-4-2f855a?style=for-the-badge)
+![Classes](https://img.shields.io/badge/classes-5-2f855a?style=for-the-badge)
 
 </div>
 
@@ -20,6 +20,7 @@
 | 🐻 **Druid**   | `v1.2.2` | Caster, Bear and Cat hybrid      | [`druid-v1.2.2.ogc`](classes/druid/2.0-testing/druid-v1.2.2.ogc) | [Changelog](classes/druid/CHANGELOG.md) |
 | 🏹 **Hunter**  | `v2.0.5` | Ranged + melee with pet          | [`hunter-v2.0.5.ogc`](classes/hunter/2.0-testing/hunter-v2.0.5.ogc) | [Changelog](classes/hunter/CHANGELOG.md) |
 | 🧊 **Mage**    | `v1.0.3` | Frost caster, conjures food and water | [`mage-v1.0.3.ogc`](classes/mage/2.0-testing/mage-v1.0.3.ogc) | [Changelog](classes/mage/CHANGELOG.md) |
+| ✨ **Priest**  | `v0.6.0` | Wand and Shadow leveling, heals itself | [`priest-v0.6.0.ogc`](classes/priest/2.0-testing/priest-v0.6.0.ogc) | [Changelog](classes/priest/CHANGELOG.md) |
 | 🔥 **Warlock** | `v1.5.6` | Destruction with pet and shards  | [`warlock-v1.5.6.ogc`](classes/warlock/2.0-testing/warlock-v1.5.6.ogc) | [Changelog](classes/warlock/CHANGELOG.md) |
 
 All scripts grow with the character from level 1: spells that are not learned yet are skipped, new ranks are picked up from the action bar.
@@ -46,6 +47,13 @@ All scripts grow with the character from level 1: spells that are not learned ye
 - **Mana care**: wand at low mana, Evocation and the Troll racial Rapid Regeneration
 - **Polymorph on adds**: a second attacker is turned into a sheep, the first one is killed alone (`usePoly`)
 - 🧪 Tested from level 1 to 10, new versions follow while leveling
+
+### ✨ Priest
+- **Wand leveling**: Shadow Word: Pain and Mind Blast, then the wand takes the mob down for Spirit Tap
+- **Early heals with a mana reserve**: Renew, Power Word: Shield (Weakened Soul check), Flash Heal / Lesser Heal
+- **No wand yet**: Smite down to a small mana reserve, then melee
+- Fortitude and Inner Fire upkeep, Shadowform when learned, Psychic Scream off by default
+- 🧪 Tested from level 1 to 6, new versions follow while leveling
 
 ### 🔥 Warlock
 - **Destruction leveling rotation** that scales with the character level

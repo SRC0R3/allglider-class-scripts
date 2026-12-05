@@ -1,0 +1,25 @@
+# Priest - Changelog
+
+Newest version first. The scripts contain code only, all changes are listed here.
+
+## v0.6.0 (level 6)
+
+- [CHG] Level up to 6. New trainer spells since 2: Shadow Word: Pain (4), Lesser Heal rank 2 (4), Power Word: Shield and Smite rank 2 (6). All already in the script. Rules unchanged.
+
+## v0.2.0 (level 2)
+
+- [CHG] Level up to 2. New trainer spell: Power Word: Fortitude (already in buffs, needs a bar slot). Rules unchanged.
+
+## v0.1.0 (level 1)
+
+- [NEW] Level 1-60 leveling profile for a wand and Shadow priest (Discipline/Shadow hybrid: Wand Specialization and Spirit Tap first, then Shadow).
+- [NEW] Pull: Power Word: Shield before the opener (`shieldPull`, above `shieldPullMana`), Mind Blast as opener, Smite while Mind Blast is not on a bar, then Shadow Word: Pain.
+- [NEW] Combat: Shadow Word: Pain and Devouring Plague with `Wait(4)` and `HasMyDebuff`, Mind Blast above `wandHealth`, then the wand until the mob dies (Spirit Tap on the killing blow). Without a wand: Smite down to `smiteReserve`, then melee.
+- [NEW] Heals: Renew below 70%, Power Word: Shield below 60% (Weakened Soul check), Heal under the shield, otherwise Flash Heal / Lesser Heal below 50%. No damage spells below `healReserve`.
+- [NEW] Emergency: Will to Survive (Human racial) on stun, fear, polymorph or root; Desperate Prayer; Shield; Flash Heal / Lesser Heal below 35%; health and mana potions with `Wait(120)` and a bag check. Psychic Scream only with `useScream = true` (off by default, fleeing mobs pull more).
+- [NEW] Buffs: Power Word: Fortitude, Inner Fire, Shadowform, each with `Wait(30)`. Heals and Smite are skipped in Shadowform.
+- [NEW] Rest: Renew out of combat, Eat and Drink only with food and water in the bags.
+
+---
+
+© 2026 Shen Rulλng | Made for [AllGlider](https://www.allglider.com/)
