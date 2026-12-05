@@ -2,6 +2,10 @@
 
 Newest version first. The scripts contain code only, all changes are listed here.
 
+## v1.0.3 (level 10)
+
+- [NEW] Polymorph on adds from the test builds v1.0.0-testing to v1.0.2-testing, now in the normal version. Turn it off with `usePoly = false`.
+
 ## v1.0.2 (level 10)
 
 - [NEW] Polymorph on adds (test, `usePoly`, `polyHealth`): with a second attacker the mage tabs (`Target.Next`) to the mob at full health, casts Polymorph and tabs back. No damage, wand or melee on a polymorphed target, Frost Nova only without adds.

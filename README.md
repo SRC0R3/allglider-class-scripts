@@ -19,7 +19,7 @@
 | ----- | ------- | ----- | ---- | --------- |
 | 🐻 **Druid**   | `v1.2.2` | Caster, Bear and Cat hybrid      | [`druid-v1.2.2.ogc`](classes/druid/2.0-testing/druid-v1.2.2.ogc) | [Changelog](classes/druid/CHANGELOG.md) |
 | 🏹 **Hunter**  | `v2.0.5` | Ranged + melee with pet          | [`hunter-v2.0.5.ogc`](classes/hunter/2.0-testing/hunter-v2.0.5.ogc) | [Changelog](classes/hunter/CHANGELOG.md) |
-| 🧊 **Mage**    | `v0.8.2` | Frost caster, conjures food and water | [`mage-v0.8.2.ogc`](classes/mage/2.0-testing/mage-v0.8.2.ogc) | [Changelog](classes/mage/CHANGELOG.md) |
+| 🧊 **Mage**    | `v1.0.3` | Frost caster, conjures food and water | [`mage-v1.0.3.ogc`](classes/mage/2.0-testing/mage-v1.0.3.ogc) | [Changelog](classes/mage/CHANGELOG.md) |
 | 🔥 **Warlock** | `v1.5.6` | Destruction with pet and shards  | [`warlock-v1.5.6.ogc`](classes/warlock/2.0-testing/warlock-v1.5.6.ogc) | [Changelog](classes/warlock/CHANGELOG.md) |
 
 All scripts grow with the character from level 1: spells that are not learned yet are skipped, new ranks are picked up from the action bar.
@@ -44,7 +44,8 @@ All scripts grow with the character from level 1: spells that are not learned ye
 - **Frost leveling rotation**: Frostbolt, Ice Lance on frozen targets, Frost Nova and Cone of Cold when mobs reach melee
 - **Own supplies**: conjures food, water and mana gems, rests on them
 - **Mana care**: wand at low mana, Evocation and the Troll racial Rapid Regeneration
-- 🧪 Early testing (level 10). Test build `mage-v1.0.2-testing.ogc`: Polymorph on a second attacker
+- **Polymorph on adds**: a second attacker is turned into a sheep, the first one is killed alone (`usePoly`)
+- 🧪 Tested from level 1 to 10, new versions follow while leveling
 
 ### 🔥 Warlock
 - **Destruction leveling rotation** that scales with the character level
