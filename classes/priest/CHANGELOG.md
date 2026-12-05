@@ -2,6 +2,10 @@
 
 Newest version first. The scripts contain code only, all changes are listed here.
 
+## v1.0.0 (level 10)
+
+- [CHG] Level up to 10. New trainer spells: Mind Blast and Resurrection at 10, Renew and Fade at 8 (trained by the bot itself). Mind Blast is already the pull and a combat spell. Rules unchanged.
+
 ## v0.8.0 (level 8)
 
 - [CHG] Level up to 8. New trainer spells: Renew (already in the script) and Fade (not used solo).
