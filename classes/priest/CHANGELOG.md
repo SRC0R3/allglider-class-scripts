@@ -2,6 +2,10 @@
 
 Newest version first. The scripts contain code only, all changes are listed here.
 
+## v1.1.0 (level 11)
+
+- [CHG] Level up to 11. No new trainer spells at 11 (next: Inner Fire at 12). Rules unchanged.
+
 ## v1.0.0 (level 10)
 
 - [CHG] Level up to 10. New trainer spells: Mind Blast and Resurrection at 10, Renew and Fade at 8 (trained by the bot itself). Mind Blast is already the pull and a combat spell. Rules unchanged.
