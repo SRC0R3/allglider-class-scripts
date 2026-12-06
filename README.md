@@ -20,7 +20,7 @@
 | 🐻 **Druid**   | `v1.2.3` | Caster, Bear and Cat hybrid      | [`druid-v1.2.3.ogc`](classes/druid/2.0-testing/druid-v1.2.3.ogc) | [Changelog](classes/druid/CHANGELOG.md) |
 | 🏹 **Hunter**  | `v2.0.5` | Ranged + melee with pet          | [`hunter-v2.0.5.ogc`](classes/hunter/2.0-testing/hunter-v2.0.5.ogc) | [Changelog](classes/hunter/CHANGELOG.md) |
 | 🧊 **Mage**    | `v1.0.3` | Frost caster, conjures food and water | [`mage-v1.0.3.ogc`](classes/mage/2.0-testing/mage-v1.0.3.ogc) | [Changelog](classes/mage/CHANGELOG.md) |
-| ✨ **Priest**  | `v1.1.0` | Wand and Shadow leveling, heals itself | [`priest-v1.1.0.ogc`](classes/priest/2.0-testing/priest-v1.1.0.ogc) | [Changelog](classes/priest/CHANGELOG.md) |
+| ✨ **Priest**  | `v1.1.1` | Wand and Shadow leveling, heals itself | [`priest-v1.1.1.ogc`](classes/priest/2.0-testing/priest-v1.1.1.ogc) | [Changelog](classes/priest/CHANGELOG.md) |
 | 🔥 **Warlock** | `v1.5.6` | Destruction with pet and shards  | [`warlock-v1.5.6.ogc`](classes/warlock/2.0-testing/warlock-v1.5.6.ogc) | [Changelog](classes/warlock/CHANGELOG.md) |
 
 All scripts grow with the character from level 1: spells that are not learned yet are skipped, new ranks are picked up from the action bar.

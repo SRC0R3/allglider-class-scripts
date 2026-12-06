@@ -1,0 +1,105 @@
+class "Priest"
+
+settings {
+    combatRange      = 28.0
+    restHealth       = 60
+    restMana         = 30
+    restDoneHealth   = 90
+    restDoneMana     = 75
+    restHealHealth   = 70
+    restHealMana     = 40
+    usesMana         = true
+    potionHealth     = 35
+    manaPotion       = 20
+    healReserve      = 30
+    smiteReserve     = 15
+    wandHealth       = 35
+    shieldPull       = true
+    shieldPullMana   = 50
+    shieldAddsHealth = 80
+    useHolyFire      = true
+    deathHealth      = 15
+    deathSelfHealth  = 60
+    leaveShadowform  = 30
+    useScream        = false
+    screamHealth     = 20
+    humanize         = true
+    minDelay         = 100
+    maxDelay         = 250
+}
+
+emergency {
+    Priest.WillToSurvive Wait(180) if Player.HasDebuff(Debuff.Stunned) or Player.HasDebuff(Debuff.Feared) or Player.HasDebuff(Debuff.Polymorphed) or Player.HasDebuff(Debuff.Rooted)
+    Priest.DesperatePrayer Wait(30) if Player.Health < 30 and Target.Health > 15 and not Player.HasBuff("Shadowform") and not Player.IsCasting
+    Player.HealthPotion Wait(120) if Player.Health < potionHealth and Target.Health > 20 and (Player.InventorySearch("Healthstone") > 0 or Player.InventorySearch("Healing Potion") > 0)
+    Priest.PsychicScream Wait(30) if useScream and (Player.Health < screamHealth or (Adds >= 2 and Player.Health < 50)) and EnemiesNear(8) >= 1 and Target.Health > 20 and not Player.IsCasting
+    Priest.PowerWordShield if Player.Health < 45 and not Player.HasDebuff("Weakened Soul") and not Player.HasBuff("Power Word: Shield") and Player.Mana > 10 and not Player.IsCasting
+    Priest.Shadowform Wait(20) if Player.HasBuff("Shadowform") and Player.Health < leaveShadowform and Player.Mana > 15 and not Player.IsCasting
+    if not Player.IsCasting and not Player.IsMoving and not Player.HasBuff("Shadowform") and Player.Mana > 10 {
+        Priest.FlashHeal if Player.Health < 35
+        Priest.LesserHeal if Player.Health < 35 and not bound("Priest.FlashHeal")
+    }
+    Player.ManaPotion Wait(120) if Player.Mana < manaPotion and Target.Health > 30 and Player.InventorySearch("Mana Potion") > 0
+}
+
+pull {
+    Priest.PowerWordShield if shieldPull and Player.Mana > shieldPullMana and not Player.HasDebuff("Weakened Soul") and not Player.HasBuff("Power Word: Shield") and not Player.IsCasting
+    if not Player.IsCasting and not Player.IsMoving and Target.Distance > 8 {
+        Priest.HolyFire if useHolyFire and not Player.HasBuff("Shadowform") and Player.Mana > healReserve
+        Priest.MindBlast if (not useHolyFire or not bound("Priest.HolyFire") or Player.HasBuff("Shadowform")) and Player.Mana > healReserve
+        Priest.Smite if not bound("Priest.MindBlast") and not bound("Priest.HolyFire") and not Player.HasBuff("Shadowform") and Player.Mana > smiteReserve
+    }
+    Priest.ShadowWordPain if not Target.HasMyDebuff("Shadow Word: Pain") and Player.Mana > healReserve and not Player.IsCasting
+}
+
+combat {
+    if humanize and not Player.IsCasting {
+        Time.Delay(Rand(minDelay, maxDelay))
+    }
+    Priest.Silence Wait(2) if Target.IsCasting and Target.Distance <= 20 and Player.Mana > 10
+    Priest.PowerWordShield if (Player.Health < 60 or (Adds > 0 and Player.Health < shieldAddsHealth)) and not Player.HasDebuff("Weakened Soul") and not Player.HasBuff("Power Word: Shield") and Player.Mana > 15 and not Player.IsCasting
+    if not Player.IsCasting and not Player.HasBuff("Shadowform") and Player.Mana > 15 {
+        Priest.Renew Wait(5) if Player.Health < 70 and not Player.HasBuff("Renew")
+        Priest.Heal if Player.Health < 50 and Player.HasBuff("Power Word: Shield") and not Player.IsMoving
+        Priest.FlashHeal if Player.Health < 50 and not Player.IsMoving
+        Priest.LesserHeal if Player.Health < 50 and not bound("Priest.FlashHeal") and not Player.IsMoving
+        Priest.AbolishDisease Wait(5) if Player.HasDebuff(Debuff.Disease) and not Player.HasBuff("Abolish Disease") and Player.Mana > 20
+        Priest.CureDisease Wait(5) if Player.HasDebuff(Debuff.Disease) and not bound("Priest.AbolishDisease") and Player.Mana > 20
+        Priest.DispelMagic Wait(5) if Player.HasDebuff(Debuff.Magic) and Player.Mana > 25
+    }
+    Priest.Shadowform Wait(10) if not Player.HasBuff("Shadowform") and Player.Health > 60 and Player.Mana > 40 and not Player.IsCasting
+    if not Player.IsCasting {
+        Priest.ShadowWordDeath if Target.Health < deathHealth and Player.Health > deathSelfHealth and Player.Mana > smiteReserve
+        Priest.ShadowWordPain Wait(4) if not Target.HasMyDebuff("Shadow Word: Pain") and Target.Health > 25 and Player.Mana > healReserve
+        Priest.VampiricEmbrace Wait(4) if not Target.HasMyDebuff("Vampiric Embrace") and Target.Health > 50 and Player.Mana > healReserve
+        Priest.DevouringPlague Wait(4) if not Target.HasMyDebuff("Devouring Plague") and Target.Health > 50 and Player.Mana > 50
+        Priest.MindBlast if Target.Health > wandHealth and Player.Mana > healReserve and not Player.IsMoving
+        Priest.MindFlay if (Player.HasBuff("Shadowform") or not bound("Priest.Shoot") or Adds > 0) and Target.Health > wandHealth and Target.Distance <= 20 and Player.Mana > healReserve and not Player.IsMoving
+        Priest.Smite if not bound("Priest.Shoot") and not Player.HasBuff("Shadowform") and Player.Mana > smiteReserve and (Player.Mana > healReserve or Player.Health > 70) and not Player.IsMoving
+    }
+    Priest.Shoot if not Player.Shooting and not Player.IsCasting and not Player.IsMoving
+    Priest.AutoAttack if Target.Distance <= 5.0 and not bound("Priest.Shoot") and not Player.AutoAttacking and not Player.IsCasting
+}
+
+buffs {
+    if not Player.IsCasting and not Player.IsMounted {
+        Priest.PowerWordFortitude Wait(30) if not Player.HasBuff("Power Word: Fortitude") and Player.Mana > 25
+        Priest.InnerFire Wait(30) if not Player.HasBuff("Inner Fire") and Player.Mana > 20
+        Priest.DivineSpirit Wait(30) if not Player.HasBuff("Divine Spirit") and Player.Mana > 40
+        Priest.ShadowProtection Wait(30) if not Player.HasBuff("Shadow Protection") and Player.Mana > 40
+        Priest.FearWard Wait(30) if not Player.HasBuff("Fear Ward") and Player.Mana > 40
+        Priest.Shadowform Wait(30) if not Player.HasBuff("Shadowform") and Player.Mana > 40
+    }
+}
+
+rest {
+    if not Player.InCombat and not Player.IsCasting and not Player.HasBuff("Shadowform") and not Player.HasBuff("Food") and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") {
+        Priest.AbolishDisease Wait(10) if Player.HasDebuff(Debuff.Disease) and not Player.HasBuff("Abolish Disease") and Player.Mana > 20
+        Priest.CureDisease Wait(10) if Player.HasDebuff(Debuff.Disease) and not bound("Priest.AbolishDisease") and Player.Mana > 20
+        Priest.DispelMagic Wait(10) if Player.HasDebuff(Debuff.Magic) and Player.Mana > 25
+        Priest.Renew Wait(15) if Player.Health < 70 and Player.Mana > 60 and not Player.HasBuff("Renew")
+        Priest.LesserHeal if Player.Health < restHealHealth and Player.Mana > restHealMana and not Player.IsMoving and (not bound("Priest.Renew") or Player.Health < 50)
+    }
+    Player.Eat Wait(20) if Player.FoodCount > 0 and Player.Health < restDoneHealth and not Player.HasBuff("Food") and not Player.HasBuff("Refreshment") and not Player.InCombat and not Player.IsCasting and not Player.IsMoving
+    Player.Drink Wait(20) if Player.WaterCount > 0 and Player.Mana < restDoneMana and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.InCombat and not Player.IsCasting and not Player.IsMoving
+}

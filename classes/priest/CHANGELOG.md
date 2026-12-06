@@ -2,6 +2,15 @@
 
 Newest version first. The scripts contain code only, all changes are listed here.
 
+## v1.1.1 (level 11)
+
+- [NEW] Pull: Holy Fire as opener outside Shadowform (`useHolyFire`, from 20), Mind Blast then follows in combat. Smite only while neither is learned.
+- [NEW] Combat: Silence on a casting mob (talent), Vampiric Embrace with `HasMyDebuff` (talent, 30), Shadow Word: Death below `deathHealth` while own HP is above `deathSelfHealth` (32).
+- [NEW] Self dispel outside Shadowform, in combat and in rest: Abolish Disease (Cure Disease before 32) on `Debuff.Disease`, Dispel Magic on `Debuff.Magic`, each with `Wait`.
+- [NEW] Buffs: Divine Spirit, Shadow Protection and Fear Ward, each with `Wait(30)`.
+- [NEW] Emergency: leaves Shadowform below `leaveShadowform` (30%) so Flash Heal / Lesser Heal can be cast, combat goes back into the form above 60%.
+- [NEW] Adds: Power Word: Shield already below `shieldAddsHealth` (80%), Mind Flay also with a wand, Psychic Scream (only with `useScream`) also at 2+ adds below 50%.
+
 ## v1.1.0 (level 11)
 
 - [CHG] Level up to 11. No new trainer spells at 11 (next: Inner Fire at 12). Rules unchanged.
