@@ -2,6 +2,10 @@
 
 Newest version first. The scripts contain code only, all changes are listed here.
 
+## v1.2.3 (level 12)
+
+- [NEW] Poison and curse cleansing with the new debuff types: `Druid.AbolishPoison` (26), `Druid.CurePoison` (14) when `Player.HasDebuff(Debuff.Poison)`, `Druid.RemoveCurse` (24) when `Player.HasDebuff(Debuff.Curse)`. In the `buffs` block out of combat and in the caster combat block after the heals, above the damage spells. Cure Poison waits while Abolish Poison is up. Not learned yet = skipped by the engine.
+
 ## v1.2.2
 
 - [CHG] Script contains code only: header and comments removed. Description, requirements, trainer list and settings are in the class notes. No rule changes.

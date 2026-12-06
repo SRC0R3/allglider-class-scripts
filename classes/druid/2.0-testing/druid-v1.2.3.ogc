@@ -1,0 +1,126 @@
+class "Druid"
+
+settings {
+    combatRange    = 25.0
+    restHealth     = 60
+    restMana       = 30
+    restDoneHealth = 90
+    restDoneMana   = 75
+    usesMana       = true
+    potionHealth   = 35
+    healthCancel   = 30
+    healthBack     = 55
+    formMana       = 40
+    healReserve    = 30
+    bearLevel      = 16
+    aoeAdds        = 2
+    humanize       = true
+    minDelay       = 100
+    maxDelay       = 250
+    stealthMode    = true
+    scanRadius     = 35
+}
+
+emergency {
+    Druid.Barkskin if Player.Health < 40 and not Player.IsCasting
+    Druid.FrenziedRegeneration if Player.Form == Form.Bear and Player.Health < 40 and Player.Rage >= 20
+    Player.HealthPotion Wait(120) if Player.Health < potionHealth and Target.Health > 20 and (Player.InventorySearch("Healthstone") > 0 or Player.InventorySearch("Healing Potion") > 0)
+    Druid.CancelForm Wait(30) if (Player.Form == Form.Bear or Player.Form == Form.Cat) and Player.Health < healthCancel and Player.Mana > formMana and Target.Health > 15
+    if Player.Form == Form.None and not Player.IsCasting {
+        Druid.Regrowth if Player.Health < 40 and not Player.HasBuff("Regrowth") and Player.Mana > 20 and not Player.IsMoving
+        Druid.HealingTouch if Player.Health < 35 and Player.Mana > 20 and not Player.IsMoving
+        Druid.Rejuvenation if Player.Health < 50 and not Player.HasBuff("Rejuvenation") and Player.Mana > 15
+    }
+}
+
+pull {
+    if Player.Form == Form.None and not Player.IsCasting {
+        Druid.Wrath if Target.Distance > 8 and Player.Mana > 15 and not Player.IsMoving
+        Druid.Moonfire if not Target.HasMyDebuff("Moonfire") and Player.Mana > 15
+    }
+    if (Player.Form == Form.Bear or Player.Form == Form.Cat) and not Player.IsCasting {
+        Druid.FaerieFire if not Target.HasDebuff("Faerie Fire") and Target.Distance <= 30
+        Druid.FeralCharge if Player.Form == Form.Bear and Target.Distance >= 8 and Target.Distance <= 25
+    }
+    Druid.AutoAttack if Target.Distance <= 5.0 and not Player.AutoAttacking and not Player.IsCasting
+}
+
+combat {
+    if humanize and not Player.IsCasting {
+        Time.Delay(Rand(minDelay, maxDelay))
+    }
+    Druid.AutoAttack if Target.Distance <= 5.0 and not Player.AutoAttacking and not Player.IsCasting
+    Druid.ElunesLight Wait(180) if Target.Health > 60 and (Target.IsElite or Attackers >= 2 or Player.Health < 50) and not Player.HasBuff("Elune's Light") and not Player.IsCasting
+    if Player.Level >= bearLevel and Player.Form == Form.None and Player.Health > healthBack and Player.Mana > 30 and not Player.IsCasting {
+        Druid.BearForm Wait(10) if Player.Level < 40
+        Druid.DireBearForm Wait(10) if Player.Level >= 40
+    }
+    if Player.Form == Form.Cat and Attackers >= aoeAdds and Target.Health > 30 and not Player.IsCasting {
+        Druid.BearForm Wait(20) if Player.Level < 40
+        Druid.DireBearForm Wait(20) if Player.Level >= 40
+    }
+    if Player.Form == Form.None and not Player.IsCasting {
+        Druid.Rejuvenation if Player.Health < 70 and not Player.HasBuff("Rejuvenation") and Player.Mana > 15
+        Druid.Regrowth if Player.Health < 55 and not Player.HasBuff("Regrowth") and Player.Mana > 20 and not Player.IsMoving
+        Druid.HealingTouch if Player.Health < 50 and Player.Mana > 20 and not Player.IsMoving
+        Druid.AbolishPoison if Player.HasDebuff(Debuff.Poison) and not Player.HasBuff("Abolish Poison") and Player.Mana > healReserve
+        Druid.CurePoison if Player.HasDebuff(Debuff.Poison) and not Player.HasBuff("Abolish Poison") and Player.Mana > healReserve
+        Druid.RemoveCurse if Player.HasDebuff(Debuff.Curse) and Player.Mana > healReserve
+        Druid.Moonfire Wait(4) if not Target.HasMyDebuff("Moonfire") and Target.Health > 25 and Player.Mana > healReserve
+        Druid.Wrath if Player.Mana > healReserve and not Player.IsMoving
+    }
+    if Player.Form == Form.Bear and not Player.IsCasting {
+        Druid.Enrage if Player.Rage < 15 and Player.Health > 60 and Target.Health > 30
+        Druid.Bash if Target.IsCasting and Player.Rage >= 10 and Target.Distance <= 5.0
+        Druid.FaerieFire if not Target.HasDebuff("Faerie Fire") and Target.Health > 40
+        Druid.DemoralizingRoar if not Target.HasDebuff("Demoralizing Roar") and Target.Health > 30 and Player.Rage >= 10 and Target.Distance <= 8
+        Druid.Swipe if Attackers >= aoeAdds and (not stealthMode or NearbyFriendlyPlayers(scanRadius) == 0) and Player.Rage >= 20 and Target.Distance <= 5.0
+        Druid.PrimalBite if Player.Rage >= 20 and Target.Distance <= 5.0
+        Druid.Lacerate if Target.DebuffStacks("Lacerate") < 5 and Target.Health > 30 and Player.Rage >= 15 and Target.Distance <= 5.0
+        Druid.Maul Wait(2) if Player.Rage >= 15 and Target.Distance <= 5.0
+    }
+    if Player.Form == Form.Cat and not Player.IsCasting {
+        Druid.FaerieFire if not Target.HasDebuff("Faerie Fire") and Target.Health > 40 and Player.Energy < 40
+        Druid.TigersFury Wait(30) if Target.Health > 50 and Player.Energy >= 60 and Target.Distance <= 5.0
+        Druid.ShiftingPower if Player.Energy < 50
+        Druid.FerociousBite if Player.ComboPoints >= 1 and Target.Health < 12 and Target.Distance <= 5.0
+        Druid.Rip if Player.ComboPoints >= 5 and not Target.HasMyDebuff("Rip") and Target.Health > 35 and Target.Distance <= 5.0
+        Druid.FerociousBite if Player.ComboPoints >= 4 and Player.Energy >= 70 and Target.Distance <= 5.0
+        Druid.Rake if not Target.HasMyDebuff("Rake") and Target.Health > 40 and Target.Distance <= 5.0
+        Druid.Claw if Target.Distance <= 5.0
+    }
+}
+
+buffs {
+    Druid.CancelForm Wait(120) if (Player.Form == Form.Bear or Player.Form == Form.Cat) and not Player.HasBuff("Mark of the Wild") and Player.Mana > 60
+    if Player.Form == Form.None and not Player.IsCasting {
+        Druid.MarkOfTheWild if not Player.HasBuff("Mark of the Wild") and Player.Mana > 25
+        Druid.Thorns if not Player.HasBuff("Thorns") and Player.Mana > 20
+        Druid.AbolishPoison if Player.HasDebuff(Debuff.Poison) and not Player.HasBuff("Abolish Poison") and Player.Mana > 15
+        Druid.CurePoison if Player.HasDebuff(Debuff.Poison) and not Player.HasBuff("Abolish Poison") and Player.Mana > 15
+        Druid.RemoveCurse if Player.HasDebuff(Debuff.Curse) and Player.Mana > 15
+    }
+    if Player.Form == Form.None and Player.Mana > 40 and not Player.IsCasting and not Player.IsMounted {
+        Druid.CatForm if Player.Level >= 20
+        Druid.BearForm if Player.Level >= bearLevel and Player.Level < 40
+        Druid.DireBearForm if Player.Level >= 40
+    }
+}
+
+rest {
+    Druid.CancelForm Wait(10) if (Player.Form == Form.Bear or Player.Form == Form.Cat) and not Player.IsCasting
+    if Player.Form == Form.None and not Player.IsCasting and not Player.HasBuff("Food") and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") {
+        Druid.Rejuvenation if Player.Health < 70 and Player.Mana > 60 and not Player.HasBuff("Rejuvenation")
+    }
+    Player.Eat Wait(20) if Player.FoodCount > 0 and Player.Health < restDoneHealth and not Player.HasBuff("Food") and not Player.HasBuff("Refreshment") and not Player.InCombat and not Player.IsCasting and not Player.IsMoving
+    Player.Drink Wait(20) if Player.WaterCount > 0 and Player.Mana < restDoneMana and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.InCombat and not Player.IsCasting and not Player.IsMoving
+}
+
+travelling {
+    OnTravelBegin {
+        Druid.TravelForm if Player.Level >= 30 and not (Player.Form == Form.Travel) and not Player.IsMounted and not Player.IsCasting
+    }
+    OnTravelEnd {
+        Druid.CancelForm if Player.Form == Form.Travel
+    }
+}
