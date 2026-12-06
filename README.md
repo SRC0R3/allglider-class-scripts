@@ -7,7 +7,7 @@
 ![AllGlider](https://img.shields.io/badge/AllGlider-2.0-2b6cb0?style=for-the-badge)
 ![OGScript](https://img.shields.io/badge/OGScript-.ogc-6b46c1?style=for-the-badge)
 ![WoW Forever](https://img.shields.io/badge/WoW%20Forever-1.60.1-c05621?style=for-the-badge)
-![Classes](https://img.shields.io/badge/classes-5-2f855a?style=for-the-badge)
+![Classes](https://img.shields.io/badge/classes-6-2f855a?style=for-the-badge)
 
 </div>
 
@@ -20,6 +20,7 @@
 | 🐻 **Druid**   | `v1.2.3` | Caster, Bear and Cat hybrid      | [`druid-v1.2.3.ogc`](classes/druid/2.0-testing/druid-v1.2.3.ogc) | [Changelog](classes/druid/CHANGELOG.md) |
 | 🏹 **Hunter**  | `v2.0.5` | Ranged + melee with pet          | [`hunter-v2.0.5.ogc`](classes/hunter/2.0-testing/hunter-v2.0.5.ogc) | [Changelog](classes/hunter/CHANGELOG.md) |
 | 🧊 **Mage**    | `v1.0.3` | Frost caster, conjures food and water | [`mage-v1.0.3.ogc`](classes/mage/2.0-testing/mage-v1.0.3.ogc) | [Changelog](classes/mage/CHANGELOG.md) |
+| 🛡️ **Paladin** | `v0.1.0` | Retribution, seals and self-heals | [`paladin-v0.1.0.ogc`](classes/paladin/2.0-testing/paladin-v0.1.0.ogc) | [Changelog](classes/paladin/CHANGELOG.md) |
 | ✨ **Priest**  | `v1.1.1` | Wand and Shadow leveling, heals itself | [`priest-v1.1.1.ogc`](classes/priest/2.0-testing/priest-v1.1.1.ogc) | [Changelog](classes/priest/CHANGELOG.md) |
 | 🔥 **Warlock** | `v1.5.6` | Destruction with pet and shards  | [`warlock-v1.5.6.ogc`](classes/warlock/2.0-testing/warlock-v1.5.6.ogc) | [Changelog](classes/warlock/CHANGELOG.md) |
 
@@ -48,6 +49,14 @@ All scripts grow with the character from level 1: spells that are not learned ye
 - **Mana care**: wand at low mana, Evocation and the Troll racial Rapid Regeneration
 - **Polymorph on adds**: a second attacker is turned into a sheep, the first one is killed alone (`usePoly`)
 - 🧪 Tested from level 1 to 10, new versions follow while leveling
+
+### 🛡️ Paladin
+- **Seal upkeep**: Seal of Righteousness, Seal of Command once the talent is on a bar, Judgement only with a seal up
+- **Retribution leveling**: Judgement and Holy Strike on cooldown, Hammer of Wrath on low targets, Hammer of the Righteous on adds
+- **Mana reserve for heals**: Flash of Light / Holy Light in combat and rest
+- **Safety net**: Divine Shield, Divine Protection (Forbearance aware), Hammer of Justice stun to heal, Lay on Hands
+- Aura and blessing upkeep, Purify / Cleanse on itself, Blessing of Freedom when rooted
+- 🧪 New, testing starts at level 1
 
 ### ✨ Priest
 - **Wand leveling**: Shadow Word: Pain and Mind Blast, then the wand takes the mob down for Spirit Tap

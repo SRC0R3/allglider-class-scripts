@@ -1,0 +1,99 @@
+class "Paladin"
+
+settings {
+    combatRange      = 4.5
+    restHealth       = 60
+    restMana         = 30
+    restDoneHealth   = 90
+    restDoneMana     = 75
+    restHealHealth   = 70
+    restHealMana     = 50
+    usesMana         = true
+    potionHealth     = 35
+    manaPotion       = 20
+    healReserve      = 25
+    flashHealth      = 55
+    emergencyHeal    = 35
+    hojHealth        = 45
+    protHealth       = 30
+    shieldHealth     = 20
+    layHealth        = 15
+    useCommand       = true
+    useWisdom        = false
+    useExorcism      = false
+    useHoJInterrupt  = true
+    humanize         = true
+    minDelay         = 100
+    maxDelay         = 250
+}
+
+emergency {
+    Player.HealthPotion Wait(120) if Player.Health < potionHealth and Target.Health > 20 and (Player.InventorySearch("Healthstone") > 0 or Player.InventorySearch("Healing Potion") > 0)
+    Paladin.LayOnHands Wait(60) if Player.Health < layHealth and Target.Health > 10 and Attackers > 0
+    Paladin.DivineShield Wait(30) if Player.Health < shieldHealth and Attackers > 0 and not Player.HasDebuff("Forbearance") and not Player.HasBuff("Divine Protection")
+    Paladin.DivineProtection Wait(30) if Player.Health < protHealth and Attackers > 0 and not Player.HasDebuff("Forbearance") and not Player.HasBuff("Divine Shield")
+    Paladin.HammerOfJustice if Player.Health < hojHealth and Target.Health > 20 and Target.Distance <= 10 and not Target.HasDebuff(Debuff.Stunned) and not Player.IsCasting
+    if not Player.IsCasting and not Player.IsMoving and Player.Mana > 10 {
+        Paladin.HolyLight if Player.Health < emergencyHeal and (Player.HasBuff("Divine Shield") or Player.HasBuff("Divine Protection") or Target.HasDebuff(Debuff.Stunned) or not bound("Paladin.FlashOfLight"))
+        Paladin.FlashOfLight if Player.Health < emergencyHeal
+    }
+    Player.ManaPotion Wait(120) if Player.Mana < manaPotion and Target.Health > 30 and Player.InventorySearch("Mana Potion") > 0
+}
+
+pull {
+    if not Player.IsCasting and Player.Mana > 10 {
+        Paladin.SealOfCommand if useCommand and not Player.HasBuff("Seal of Command") and not Player.HasBuff("Seal of Righteousness")
+        Paladin.SealOfRighteousness if (not useCommand or not bound("Paladin.SealOfCommand")) and not Player.HasBuff("Seal of Righteousness") and not Player.HasBuff("Seal of Command")
+    }
+    Paladin.Judgement if (Player.HasBuff("Seal of Command") or Player.HasBuff("Seal of Righteousness")) and Player.Mana > healReserve and not Player.IsCasting
+    Paladin.AutoAttack if Target.Distance <= 5.0 and not Player.AutoAttacking and not Player.IsCasting
+}
+
+combat {
+    if humanize and not Player.IsCasting {
+        Time.Delay(Rand(minDelay, maxDelay))
+    }
+    Paladin.AutoAttack if Target.Distance <= 5.0 and not Player.AutoAttacking and not Player.IsCasting
+    Paladin.HammerOfJustice Wait(2) if useHoJInterrupt and Target.IsCasting and Target.Distance <= 10 and Player.Mana > 10 and not Player.IsCasting
+    if not Player.IsCasting and not Player.IsMoving and Player.Mana > 15 {
+        Paladin.FlashOfLight if Player.Health < flashHealth
+        Paladin.HolyLight if Player.Health < flashHealth and not bound("Paladin.FlashOfLight")
+    }
+    if not Player.IsCasting and Player.Mana > healReserve {
+        Paladin.Cleanse Wait(5) if Player.HasDebuff(Debuff.Poison) or Player.HasDebuff(Debuff.Disease) or Player.HasDebuff(Debuff.Magic)
+        Paladin.Purify Wait(5) if (Player.HasDebuff(Debuff.Poison) or Player.HasDebuff(Debuff.Disease)) and not bound("Paladin.Cleanse")
+        Paladin.BlessingOfFreedom Wait(10) if Player.HasDebuff(Debuff.Rooted) or Player.HasDebuff(Debuff.Snared)
+    }
+    if not Player.IsCasting and Player.Mana > 10 {
+        Paladin.SealOfCommand if useCommand and not Player.HasBuff("Seal of Command") and not Player.HasBuff("Seal of Righteousness")
+        Paladin.SealOfRighteousness if (not useCommand or not bound("Paladin.SealOfCommand")) and not Player.HasBuff("Seal of Righteousness") and not Player.HasBuff("Seal of Command")
+    }
+    if not Player.IsCasting and Player.Mana > healReserve {
+        Paladin.Judgement if (Player.HasBuff("Seal of Command") or Player.HasBuff("Seal of Righteousness")) and Target.Health > 10
+        Paladin.HammerOfWrath if Target.Health < 20 and not Player.IsMoving
+        Paladin.HammerOfTheRighteous if Adds > 0 and Target.Distance <= 5.0
+        Paladin.HolyStrike if Target.Distance <= 5.0
+        Paladin.Exorcism if useExorcism and Target.Health > 20 and not Player.IsMoving
+    }
+}
+
+buffs {
+    if not Player.IsCasting and not Player.IsMounted {
+        Paladin.RetributionAura Wait(30) if not Player.HasAura("Retribution Aura")
+        Paladin.DevotionAura Wait(30) if not bound("Paladin.RetributionAura") and not Player.HasAura("Devotion Aura")
+        Paladin.BlessingOfMight Wait(30) if not useWisdom and not Player.HasBuff("Blessing of Might") and Player.Mana > 20
+        Paladin.BlessingOfWisdom Wait(30) if useWisdom and not Player.HasBuff("Blessing of Wisdom") and Player.Mana > 20
+        Paladin.Cleanse Wait(10) if (Player.HasDebuff(Debuff.Poison) or Player.HasDebuff(Debuff.Disease) or Player.HasDebuff(Debuff.Magic)) and Player.Mana > 20
+        Paladin.Purify Wait(10) if (Player.HasDebuff(Debuff.Poison) or Player.HasDebuff(Debuff.Disease)) and not bound("Paladin.Cleanse") and Player.Mana > 20
+    }
+}
+
+rest {
+    if not Player.InCombat and not Player.IsCasting and not Player.HasBuff("Food") and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") {
+        Paladin.Cleanse Wait(10) if (Player.HasDebuff(Debuff.Poison) or Player.HasDebuff(Debuff.Disease) or Player.HasDebuff(Debuff.Magic)) and Player.Mana > 20
+        Paladin.Purify Wait(10) if (Player.HasDebuff(Debuff.Poison) or Player.HasDebuff(Debuff.Disease)) and not bound("Paladin.Cleanse") and Player.Mana > 20
+        Paladin.HolyLight if Player.Health < restHealHealth and Player.Mana > restHealMana and not Player.IsMoving
+    }
+    Player.Eat Wait(20) if Player.FoodCount > 0 and Player.Health < restDoneHealth and not Player.HasBuff("Food") and not Player.HasBuff("Refreshment") and not Player.InCombat and not Player.IsCasting and not Player.IsMoving
+    Player.Drink Wait(20) if Player.WaterCount > 0 and Player.Mana < restDoneMana and not Player.HasBuff("Drink") and not Player.HasBuff("Refreshment") and not Player.InCombat and not Player.IsCasting and not Player.IsMoving
+}
